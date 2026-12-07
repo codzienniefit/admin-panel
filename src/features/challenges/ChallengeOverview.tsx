@@ -5,7 +5,7 @@ import { scheduleStats } from "@/domain/challengeFilters";
 import { formatDateTime } from "@/domain/dates";
 import { availablePlanTypes, PREP_LABELS } from "@/domain/planningRules";
 import { plural } from "@/domain/text";
-import { trainingTypeIdsOf } from "@/features/config/useConfig";
+import { optionTitles, trainingTypeIdsOf } from "@/features/config/useConfig";
 import { AppScreen } from "@/features/content/AppScreen";
 import { ContentPreview } from "@/features/content/ContentPreview";
 import { MediaImage } from "@/features/media/MediaImage";
@@ -155,13 +155,10 @@ export function ChallengeOverview({ challenge }: { challenge: Challenge }) {
 									<div>
 										<dt className="text-xs text-muted">Poziomy trudności</dt>
 										<dd>
-											{path.difficultyLevelsIds
-												.map(
-													(id) =>
-														config.difficultyLevels.find((d) => d.id === id)
-															?.title ?? id,
-												)
-												.join(", ") || "—"}
+											{optionTitles(
+												config.difficultyLevels,
+												path.difficultyLevelsIds,
+											).join(", ") || "—"}
 										</dd>
 									</div>
 								</dl>
@@ -239,12 +236,9 @@ export function ChallengeOverview({ challenge }: { challenge: Challenge }) {
 							)?.title ?? "—"}
 						</Fact>
 						<Fact label="Cele">
-							{challenge.goalsIds
-								.map(
-									(id) =>
-										config.challengeGoals.find((g) => g.id === id)?.title ?? id,
-								)
-								.join(", ") || "—"}
+							{optionTitles(config.challengeGoals, challenge.goalsIds).join(
+								", ",
+							) || "—"}
 						</Fact>
 						<Fact label="Dostęp">{challenge.pro ? "płatne" : "bezpłatne"}</Fact>
 						<Fact label="Polecane dalej">{next || "—"}</Fact>

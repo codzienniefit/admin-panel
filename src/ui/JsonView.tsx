@@ -1,6 +1,5 @@
-import { copyText } from "@/lib/clipboard";
 import { Button } from "./Button";
-import { toast } from "./toast";
+import { copyAndSay } from "./copy";
 
 interface JsonViewProps {
 	/** Anything that can be written as JSON; `undefined` shows the empty text. */
@@ -31,14 +30,7 @@ export function JsonView({
 		return <p className="text-sm text-muted">{empty}</p>;
 	}
 	const text = formatJson(value);
-	const copy = async () => {
-		const copied = await copyText(text);
-		toast(
-			copied
-				? { title: "Skopiowano JSON", tone: "green" }
-				: { title: "Nie udało się skopiować", tone: "red" },
-		);
-	};
+	const copy = () => copyAndSay(text, "JSON");
 	return (
 		<div className="flex min-w-0 flex-col gap-2">
 			{/* A read-only text area: it has a name, scrolls, takes the keyboard

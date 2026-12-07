@@ -5,15 +5,14 @@ import type { MediaFile } from "@/data/schemas/media";
 import { formatDate } from "@/domain/dates";
 import { folderOf, formatBytes, MEDIA_FOLDERS } from "@/domain/mediaRules";
 import { matchesQuery, plural } from "@/domain/text";
-import { copyText } from "@/lib/clipboard";
 import { useStore } from "@/lib/store";
 import { Button } from "@/ui/Button";
+import { copyAndSay } from "@/ui/copy";
 import { EmptyState } from "@/ui/EmptyState";
 import { SearchInput } from "@/ui/ListPage";
 import { Loading, useDelayedLoading } from "@/ui/Loading";
 import { Menu } from "@/ui/Menu";
 import { Select } from "@/ui/Select";
-import { toast } from "@/ui/toast";
 import { nowPlaying, togglePlayback } from "./audioPlayer";
 import { MediaImage } from "./MediaImage";
 import { MediaUpload } from "./MediaUpload";
@@ -159,16 +158,6 @@ interface FilesProps {
 
 const fileName = (path: string) => path.split("/").pop() ?? path;
 
-/** Copies a text and says so. */
-async function copyAndSay(text: string, what: string) {
-	const copied = await copyText(text);
-	toast(
-		copied
-			? { title: `Skopiowano ${what}`, description: text, tone: "green" }
-			: { title: "Nie udało się skopiować", tone: "red" },
-	);
-}
-
 /** The "⋯" of a file: its path as stored, or its public address. */
 function FileMenu({
 	path,
@@ -185,11 +174,12 @@ function FileMenu({
 			actions={[
 				{
 					label: "Skopiuj ścieżkę względną",
-					onSelect: () => void copyAndSay(path, "ścieżkę"),
+					onSelect: () => void copyAndSay(path, "ścieżkę", { showText: true }),
 				},
 				{
 					label: "Skopiuj cały link",
-					onSelect: () => void copyAndSay(mediaPublicUrl(path), "link"),
+					onSelect: () =>
+						void copyAndSay(mediaPublicUrl(path), "link", { showText: true }),
 				},
 			]}
 		/>

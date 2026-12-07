@@ -3,10 +3,11 @@ import type { ContentStatus } from "@/data/schemas/challenge";
 import { isHexColor, readableTextOn } from "@/domain/palette";
 import {
 	formatMeta,
-	recordingStatusMeta,
+	recordingStatusLabel,
 	STATUS_META,
 	trainingTypeMeta,
 } from "./enums";
+import type { Tone } from "./tones";
 
 /** The fields of a workout a card shows. */
 export interface WorkoutCardData {
@@ -34,6 +35,27 @@ interface WorkoutCardProps {
 	/** The workout's picture, small, before the title (PlannerThumbnail). */
 	thumbnail?: ReactNode;
 	className?: string;
+}
+
+/** A small label in the card's last line: a status worth noticing. */
+function Chip({
+	tone,
+	title,
+	children,
+}: {
+	tone: Tone;
+	title?: string;
+	children: ReactNode;
+}) {
+	return (
+		<span
+			data-tone={tone}
+			title={title}
+			className="rounded-full bg-(--tone-soft) px-1.5 font-semibold text-(--tone-ink) opacity-100"
+		>
+			{children}
+		</span>
+	);
 }
 
 /** How the app will play it, derived from what the workout has. */
@@ -69,6 +91,7 @@ export function WorkoutCard({
 	const tone = types[0]?.tone ?? "grey";
 	const ink = color ? readableTextOn(color) : undefined;
 	const status = workout?.status;
+	const recording = recordingStatusLabel(workout?.recordingStatus);
 
 	return (
 		<div
@@ -102,23 +125,15 @@ export function WorkoutCard({
 						) : (
 							<span>Nie ma takiego treningu</span>
 						)}
-						{workout?.recordingStatus &&
-							workout.recordingStatus !== "published" && (
-								<span
-									data-tone={recordingStatusMeta(workout.recordingStatus).tone}
-									title="Status nagrania"
-									className="rounded-full bg-(--tone-soft) px-1.5 font-semibold text-(--tone-ink) opacity-100"
-								>
-									{recordingStatusMeta(workout.recordingStatus).label}
-								</span>
-							)}
+						{recording && (
+							<Chip tone={recording.tone} title="Status nagrania">
+								{recording.label}
+							</Chip>
+						)}
 						{status && status !== "published" && (
-							<span
-								data-tone={STATUS_META[status].tone}
-								className="rounded-full bg-(--tone-soft) px-1.5 font-semibold text-(--tone-ink) opacity-100"
-							>
+							<Chip tone={STATUS_META[status].tone}>
 								{STATUS_META[status].label}
-							</span>
+							</Chip>
 						)}
 					</p>
 				</div>

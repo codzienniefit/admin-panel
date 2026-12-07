@@ -2,20 +2,22 @@ import { useLiveQuery } from "@tanstack/react-db";
 import { workoutsCollection } from "@/data/collections/workouts";
 import type { ContentStatus } from "@/data/schemas/challenge";
 import type { Workout } from "@/data/schemas/workout";
+import { workoutDeepLink } from "@/domain/appCard";
 import { formatDate } from "@/domain/dates";
 import { plural } from "@/domain/text";
 import {
+	type AudioFilter,
 	filterWorkouts,
 	type WorkoutFilters,
 	type WorkoutSort,
 } from "@/domain/workoutFilters";
-import { useConfig } from "@/features/config/useConfig";
-import { MediaImage } from "@/features/media/MediaImage";
+import { optionTitles, useConfig } from "@/features/config/useConfig";
+import { RowHeading } from "@/features/media/ListThumbnail";
 import { Button } from "@/ui/Button";
 import { EmptyState } from "@/ui/EmptyState";
 import {
 	levelMeta,
-	recordingStatusMeta,
+	recordingStatusLabel,
 	STATUS_META,
 	trainingTypeMeta,
 } from "@/ui/enums";
@@ -33,6 +35,11 @@ const STATUS_OPTIONS: SelectOption<ContentStatus>[] = (
 	label: status === "deleted" ? "Kosz" : STATUS_META[status].label,
 	tone: STATUS_META[status].tone,
 }));
+
+const AUDIO_OPTIONS: SelectOption<AudioFilter>[] = [
+	{ value: "with", label: "Z plikiem audio" },
+	{ value: "without", label: "Bez pliku audio" },
+];
 
 const SORT_OPTIONS: SelectOption<WorkoutSort>[] = [
 	{ value: "added", label: "Najnowsze" },
@@ -61,12 +68,13 @@ export function WorkoutsPage({
 	// Every workout that matches, never a first page of them: what the filters
 	// find is what is on screen.
 	const workouts = filterWorkouts(data ?? [], filters);
-	const equipmentTitle = new Map(
-		config.equipmentTypes.map((item) => [item.id, item.title]),
-	);
 	const change = onFiltersChange;
 	const filtered = Boolean(
-		filters.q || filters.status || filters.type || filters.level,
+		filters.q ||
+			filters.status ||
+			filters.type ||
+			filters.level ||
+			filters.audio,
 	);
 
 	const columns: Column<Workout>[] = [
@@ -75,45 +83,36 @@ export function WorkoutsPage({
 			header: "Nazwa",
 			primary: true,
 			cell: (workout) => (
-				<span className="flex items-center gap-3">
-					<MediaImage
-						path={workout.imageRelativePath}
-						className="h-10 w-15 shrink-0 rounded-chip"
-						zoomOnHover
-						imageClassName="bg-hover object-cover"
-					/>
-					<span className="min-w-0">
-						<span className="block truncate" title={workout.title}>
-							{workout.title || "Bez nazwy"}
-						</span>
-						<span
-							className="block truncate text-xs font-normal text-muted"
-							title={workout.internalTitle ?? undefined}
-						>
-							{workout.id}
-							{workout.internalTitle ? ` · ${workout.internalTitle}` : ""}
-						</span>
-					</span>
-				</span>
+				<RowHeading
+					imagePath={workout.imageRelativePath}
+					shape="workout"
+					title={workout.title}
+					id={workout.id}
+					detail={workout.internalTitle}
+					appLink={workoutDeepLink(workout.id)}
+				/>
 			),
 		},
 		{
 			key: "status",
 			header: "Status",
-			cell: (workout) => (
-				<span className="flex flex-wrap gap-1">
-					<StatusBadge status={workout.status} />
-					{workout.pro && <Tag tone="indigo">Pro</Tag>}
-					{workout.liveAtUtc && <Tag tone="red">LIVE</Tag>}
-					{workout.recordingStatus &&
-						workout.recordingStatus !== "published" && (
-							<Tag tone={recordingStatusMeta(workout.recordingStatus).tone}>
-								{recordingStatusMeta(workout.recordingStatus).label}
+			cell: (workout) => {
+				const recording = recordingStatusLabel(workout.recordingStatus);
+				return (
+					<span className="flex flex-wrap gap-1">
+						<StatusBadge status={workout.status} />
+						{workout.pro && <Tag tone="indigo">Pro</Tag>}
+						{workout.liveAtUtc && <Tag tone="red">LIVE</Tag>}
+						{workout.audioRelativePath && (
+							<Tag tone="teal" title="Ma plik audio">
+								🎧 Audio
 							</Tag>
 						)}
-					{workout.availableAtUtc && <Tag tone="orange">PREMIERA</Tag>}
-				</span>
-			),
+						{recording && <Tag tone={recording.tone}>{recording.label}</Tag>}
+						{workout.availableAtUtc && <Tag tone="orange">PREMIERA</Tag>}
+					</span>
+				);
+			},
 		},
 		{
 			key: "level",
@@ -145,9 +144,9 @@ export function WorkoutsPage({
 			header: "Sprzęt",
 			cell: (workout) => (
 				<span className="text-subtle">
-					{workout.equipmentIds
-						.map((id) => equipmentTitle.get(id) ?? id)
-						.join(", ") || "—"}
+					{optionTitles(config.equipmentTypes, workout.equipmentIds).join(
+						", ",
+					) || "—"}
 				</span>
 			),
 		},
@@ -232,6 +231,15 @@ export function WorkoutsPage({
 						}))}
 						value={filters.level ?? null}
 						onChange={(level) => change({ level: level ?? undefined })}
+						clearable
+						className="min-w-40 flex-1"
+					/>
+					<Select
+						label="Audio"
+						placeholder="Audio: wszystkie"
+						options={AUDIO_OPTIONS}
+						value={filters.audio ?? null}
+						onChange={(audio) => change({ audio: audio ?? undefined })}
 						clearable
 						className="min-w-40 flex-1"
 					/>

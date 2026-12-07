@@ -25,7 +25,7 @@ import {
 	statusChangeFrom,
 	workoutIssues,
 } from "@/domain/workoutRules";
-import { useConfig } from "@/features/config/useConfig";
+import { optionTitles, useConfig } from "@/features/config/useConfig";
 import { ContentField } from "@/features/content/ContentField";
 import { MediaField } from "@/features/media/MediaField";
 import { applyChange, previewChange } from "@/features/saving/applyChange";
@@ -58,6 +58,7 @@ import { Switch } from "@/ui/Switch";
 import { attempt, whileBusy } from "@/ui/tasks";
 import { toast } from "@/ui/toast";
 import type { Tone } from "@/ui/tones";
+import { WorkoutAppCard } from "./WorkoutAppCard";
 
 /** The fields the form edits. Everything else on a workout passes through. */
 type FormValues = Pick<
@@ -227,6 +228,8 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 	const form = useForm<FormValues>({ defaultValues: pickFields(base) });
 	const { control, register, formState } = form;
 	const format = form.watch("format");
+	// for the app's card preview, as typed
+	const watched = form.watch();
 	const runningDescription = form.watch("runningDescription");
 	const [busy, setBusy] = useState(false);
 	const [problems, setProblems] = useState<readonly ApiIssue[]>([]);
@@ -714,6 +717,33 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 							/>
 						)}
 					/>
+					<section
+						aria-label="Karta w aplikacji"
+						className="flex flex-col gap-2 md:col-span-2"
+					>
+						<h3 className="text-sm font-semibold">Karta w aplikacji</h3>
+						<p className="text-xs text-muted">
+							Tak trening wygląda na liście w aplikacji: sprawdź, czy tytuł albo
+							tagi nie zasłaniają twarzy. Zmienia się razem z formularzem.
+						</p>
+						<WorkoutAppCard
+							title={watched.title}
+							levelId={watched.levelId}
+							durationMinutes={Number(watched.durationMinutes) || 0}
+							pro={watched.pro}
+							imageRelativePath={watched.imageRelativePath}
+							liveAtUtc={watched.liveAtUtc}
+							availableAtUtc={watched.availableAtUtc}
+							equipment={optionTitles(
+								config.equipmentTypes,
+								watched.equipmentIds,
+							)}
+							types={optionTitles(
+								config.trainingTypes,
+								watched.trainingTypeIds,
+							)}
+						/>
+					</section>
 					<Controller
 						control={control}
 						name="audioRelativePath"
@@ -750,6 +780,8 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 						render={({ field }) => (
 							<DateTimeField
 								label="Data live"
+								// a day picked first gets the usual hour
+								defaultTime="18:00"
 								value={field.value}
 								onChange={field.onChange}
 								disabled={isDeleted}
@@ -762,6 +794,8 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 						render={({ field }) => (
 							<DateTimeField
 								label="Data premiery"
+								// a day picked first gets the usual hour
+								defaultTime="05:00"
 								value={field.value}
 								onChange={field.onChange}
 								disabled={isDeleted}

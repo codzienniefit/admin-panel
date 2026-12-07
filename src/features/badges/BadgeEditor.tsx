@@ -28,9 +28,9 @@ import { applyChange, previewChange } from "@/features/saving/applyChange";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
 import { useJsonPreview } from "@/features/saving/JsonPreview";
 import { useUnsavedGuard } from "@/features/saving/useUnsavedGuard";
-import { copyText } from "@/lib/clipboard";
 import { Button } from "@/ui/Button";
 import { confirm } from "@/ui/confirm";
+import { copyAndSay } from "@/ui/copy";
 import { DateTimeField } from "@/ui/DateField";
 import { Dialog } from "@/ui/Dialog";
 import {
@@ -393,16 +393,7 @@ function BadgeForm({
 
 	const copyLink = async () => {
 		if (!savedToken) return;
-		const copied = await copyText(claimLink(savedToken));
-		toast(
-			copied
-				? { title: "Skopiowano link do zdobycia odznaki", tone: "green" }
-				: {
-						title: "Nie udało się skopiować",
-						description: "Zaznacz link i skopiuj go ręcznie.",
-						tone: "red",
-					},
-		);
+		await copyAndSay(claimLink(savedToken), "link do zdobycia odznaki");
 	};
 
 	const requestClose = async () => {

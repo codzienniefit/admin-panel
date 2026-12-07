@@ -4,12 +4,16 @@ import { matchesQuery } from "./text";
 
 export type WorkoutSort = "added" | "updated" | "title";
 
+/** With a recording to listen to, or without one. */
+export type AudioFilter = "with" | "without";
+
 export interface WorkoutFilters {
 	q?: string;
 	/** Absent: everything except the trash. "deleted": the trash only. */
 	status?: ContentStatus;
 	type?: string;
 	level?: string;
+	audio?: AudioFilter;
 	sort?: WorkoutSort;
 }
 
@@ -20,7 +24,7 @@ export function filterWorkouts(
 	workouts: readonly Workout[],
 	filters: WorkoutFilters,
 ): Workout[] {
-	const { q, status, type, level, sort = "added" } = filters;
+	const { q, status, type, level, audio, sort = "added" } = filters;
 
 	const shown = workouts.filter((workout) => {
 		if (status ? workout.status !== status : workout.status === "deleted") {
@@ -28,6 +32,9 @@ export function filterWorkouts(
 		}
 		if (type && !workout.trainingTypeIds.includes(type)) return false;
 		if (level && workout.levelId !== level) return false;
+		if (audio && Boolean(workout.audioRelativePath) !== (audio === "with")) {
+			return false;
+		}
 		if (
 			q &&
 			!matchesQuery(

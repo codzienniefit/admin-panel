@@ -37,6 +37,10 @@ function combine(
 	return RANK[a.phase] >= RANK[b.phase] ? a : b;
 }
 
+/** A fact about the variant that opens its settings. */
+const VARIANT_FACT =
+	"rounded-full bg-(--tone-soft) px-2.5 py-0.5 text-xs font-semibold text-(--tone-ink) enabled:cursor-pointer enabled:hover:underline";
+
 interface PlannerToolbarProps {
 	challenge: Challenge;
 	path: Path;
@@ -104,7 +108,7 @@ export function PlannerToolbar({
 							? "Rodzaj planu decyduje, jakie wymagania sprawdza każdy tydzień. Kliknij, żeby zmienić."
 							: "Bez rodzaju planu każdy tydzień sprawdza tylko domyślne wymaganie: 2–3 treningi. Kliknij, żeby wybrać rodzaj planu."
 					}
-					className="rounded-full bg-(--tone-soft) px-2.5 py-0.5 text-xs font-semibold text-(--tone-ink) enabled:cursor-pointer enabled:hover:underline"
+					className={VARIANT_FACT}
 				>
 					Rodzaj planu: {planTypeName ?? "brak (domyślnie 2–3 treningi)"}
 				</button>
@@ -114,7 +118,7 @@ export function PlannerToolbar({
 					onClick={onSettings}
 					disabled={readOnly}
 					title="Jak daleko jest przygotowanie tego wariantu: notatka dla zespołu, aplikacja tego nie widzi. Kliknij, żeby zmienić."
-					className="rounded-full bg-(--tone-soft) px-2.5 py-0.5 text-xs font-semibold text-(--tone-ink) enabled:cursor-pointer enabled:hover:underline"
+					className={VARIANT_FACT}
 				>
 					Przygotowanie: {PREP_LABELS[prepStatus]}
 				</button>

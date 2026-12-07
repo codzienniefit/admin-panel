@@ -95,13 +95,28 @@ test("the same calendar works inside an editor window", async ({ page }) => {
 	await page.getByRole("button", { name: "środa, 25 listopada 2026" }).click();
 	await page.getByRole("button", { name: "Gotowe" }).click();
 	await expect(editor.getByRole("textbox", { name: "Data live" })).toHaveValue(
-		"25.11.2026 13:00",
+		"25.11.2026 18:00",
 	);
 
 	await editor.getByRole("button", { name: "Zapisz zmiany" }).click();
 	await expect(toast(page, "Trening zapisany")).toBeVisible();
 	await open(page, "/workouts/W1");
 	await expect(editor.getByRole("textbox", { name: "Data live" })).toHaveValue(
-		"25.11.2026 13:00",
+		"25.11.2026 18:00",
 	);
+});
+
+test("a workout's premiere starts at 5:00 and its live at 18:00", async ({
+	page,
+}) => {
+	await open(page, "/workouts/W1");
+	const editor = dialog(page, "Poranna mobilność bioder");
+	await editor
+		.getByRole("button", { name: "Kalendarz: Data premiery" })
+		.click();
+	await page.getByRole("button", { name: "środa, 25 listopada 2026" }).click();
+	await page.getByRole("button", { name: "Gotowe" }).click();
+	await expect(
+		editor.getByRole("textbox", { name: "Data premiery" }),
+	).toHaveValue("25.11.2026 05:00");
 });

@@ -75,6 +75,20 @@ describe("filterWorkouts", () => {
 		]);
 	});
 
+	it("filters by having a recording or not", () => {
+		const withAudio = [
+			...workouts,
+			make("W5", {
+				title: "Spacer z audio",
+				audioRelativePath: "audio/w5.m4a",
+			}),
+		];
+		expect(ids(filterWorkouts(withAudio, { audio: "with" }))).toEqual(["W5"]);
+		expect(ids(filterWorkouts(withAudio, { audio: "without" }))).not.toContain(
+			"W5",
+		);
+	});
+
 	it("searches name, comment and id without Polish characters", () => {
 		expect(ids(filterWorkouts(workouts, { q: "lagodne" }))).toEqual(["W3"]);
 		expect(ids(filterWorkouts(workouts, { q: "posladkow sila" }))).toEqual([

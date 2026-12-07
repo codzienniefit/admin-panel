@@ -43,6 +43,15 @@ export const FORMAT_META: Record<string, EnumMeta> = {
 /** A stored value this build does not know is shown as it is. */
 export const recordingStatusMeta = (id: string): EnumMeta =>
 	RECORDING_STATUS_META[id] ?? { label: id, tone: "grey" };
+
+/**
+ * The recording status worth a label on a list or a card: none when there
+ * is no status, or when it is out ("Opublikowany", the usual state).
+ */
+export const recordingStatusLabel = (
+	id: string | null | undefined,
+): EnumMeta | null =>
+	id && id !== "published" ? recordingStatusMeta(id) : null;
 export const formatMeta = (id: string): EnumMeta =>
 	FORMAT_META[id] ?? { label: id, tone: "grey" };
 

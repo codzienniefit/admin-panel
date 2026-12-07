@@ -5,7 +5,7 @@ import { createWorkout, workoutsCollection } from "@/data/collections/workouts";
 import { blankWorkout } from "@/data/schemas/workout";
 import { searchWorkouts } from "@/domain/workoutSearch";
 import { useConfig } from "@/features/config/useConfig";
-import { MediaImage } from "@/features/media/MediaImage";
+import { ListThumbnail } from "@/features/media/ListThumbnail";
 import { Button } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { STATUS_META, trainingTypeMeta } from "@/ui/enums";
@@ -180,13 +180,10 @@ export function AddWorkoutDialog({
 										onClick={() => pick(workout.id)}
 										className="flex w-full items-center gap-3 rounded-cell border border-line bg-surface p-2 text-left hover:border-primary disabled:cursor-not-allowed disabled:opacity-55"
 									>
-										<MediaImage
+										<ListThumbnail
 											path={workout.imageRelativePath}
+											shape="picker"
 											placeholder="brak"
-											className="aspect-video w-20 shrink-0 rounded-chip"
-											zoomOnHover
-											imageClassName="bg-hover object-cover"
-											placeholderClassName="bg-bg text-[10px] text-muted"
 										/>
 										<span className="min-w-0 flex-1">
 											<span className="line-clamp-1 text-sm font-medium">

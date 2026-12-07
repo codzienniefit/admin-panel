@@ -10,6 +10,7 @@ const searchSchema = z.object({
 	status: contentStatusSchema.optional().catch(undefined),
 	type: z.string().optional().catch(undefined),
 	level: z.string().optional().catch(undefined),
+	audio: z.enum(["with", "without"]).optional().catch(undefined),
 	sort: z.enum(["added", "updated", "title"]).optional().catch(undefined),
 });
 

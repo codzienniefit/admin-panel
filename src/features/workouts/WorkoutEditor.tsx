@@ -25,7 +25,7 @@ import {
 	statusChangeFrom,
 	workoutIssues,
 } from "@/domain/workoutRules";
-import { optionTitles, useConfig } from "@/features/config/useConfig";
+import { useConfig } from "@/features/config/useConfig";
 import { ContentField } from "@/features/content/ContentField";
 import { MediaField } from "@/features/media/MediaField";
 import { applyChange, previewChange } from "@/features/saving/applyChange";
@@ -58,7 +58,7 @@ import { Switch } from "@/ui/Switch";
 import { attempt, whileBusy } from "@/ui/tasks";
 import { toast } from "@/ui/toast";
 import type { Tone } from "@/ui/tones";
-import { WorkoutAppCard } from "./WorkoutAppCard";
+import { WorkoutAppCardOf } from "./WorkoutAppCard";
 
 /** The fields the form edits. Everything else on a workout passes through. */
 type FormValues = Pick<
@@ -702,48 +702,29 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 							{...register("videoUrl")}
 						/>
 					</div>
-					<Controller
-						control={control}
-						name="imageRelativePath"
-						render={({ field }) => (
-							<MediaField
-								label="Miniaturka"
-								kind="image"
-								folderId="workouts"
-								value={field.value}
-								onChange={field.onChange}
-								error={error("imageRelativePath")}
-								disabled={isDeleted}
-							/>
-						)}
-					/>
-					<section
-						aria-label="Karta w aplikacji"
-						className="flex flex-col gap-2 md:col-span-2"
-					>
-						<h3 className="text-sm font-semibold">Karta w aplikacji</h3>
-						<p className="text-xs text-muted">
-							Tak trening wygląda na liście w aplikacji: sprawdź, czy tytuł albo
-							tagi nie zasłaniają twarzy. Zmienia się razem z formularzem.
-						</p>
-						<WorkoutAppCard
-							title={watched.title}
-							levelId={watched.levelId}
-							durationMinutes={Number(watched.durationMinutes) || 0}
-							pro={watched.pro}
-							imageRelativePath={watched.imageRelativePath}
-							liveAtUtc={watched.liveAtUtc}
-							availableAtUtc={watched.availableAtUtc}
-							equipment={optionTitles(
-								config.equipmentTypes,
-								watched.equipmentIds,
-							)}
-							types={optionTitles(
-								config.trainingTypes,
-								watched.trainingTypeIds,
+					{/* The thumbnail and, beside it, the card the app will draw from it. */}
+					<div className="grid items-start gap-4 md:col-span-2 md:grid-cols-[minmax(0,1fr)_351px]">
+						<Controller
+							control={control}
+							name="imageRelativePath"
+							render={({ field }) => (
+								<MediaField
+									label="Miniaturka"
+									kind="image"
+									folderId="workouts"
+									value={field.value}
+									onChange={field.onChange}
+									error={error("imageRelativePath")}
+									disabled={isDeleted}
+								/>
 							)}
 						/>
-					</section>
+						<section aria-label="Podgląd karty" className="flex flex-col gap-1">
+							<h3 className="text-sm font-semibold">Podgląd karty</h3>
+							<p className="text-xs text-muted">Design przybliżony.</p>
+							<WorkoutAppCardOf workout={watched} />
+						</section>
+					</div>
 					<Controller
 						control={control}
 						name="audioRelativePath"

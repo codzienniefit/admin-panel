@@ -6,6 +6,7 @@ import { blankWorkout } from "@/data/schemas/workout";
 import { searchWorkouts } from "@/domain/workoutSearch";
 import { useConfig } from "@/features/config/useConfig";
 import { ListThumbnail } from "@/features/media/ListThumbnail";
+import { appCardPreview } from "@/features/workouts/WorkoutAppCard";
 import { Button } from "@/ui/Button";
 import { Dialog } from "@/ui/Dialog";
 import { STATUS_META, trainingTypeMeta } from "@/ui/enums";
@@ -184,6 +185,7 @@ export function AddWorkoutDialog({
 											path={workout.imageRelativePath}
 											shape="picker"
 											placeholder="brak"
+											hoverPreview={appCardPreview(workout)}
 										/>
 										<span className="min-w-0 flex-1">
 											<span className="line-clamp-1 text-sm font-medium">

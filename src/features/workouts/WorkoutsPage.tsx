@@ -27,6 +27,7 @@ import { Select, type SelectOption } from "@/ui/Select";
 import { StatusBadge } from "@/ui/StatusBadge";
 import { type Column, Table } from "@/ui/Table";
 import { Tag } from "@/ui/Tag";
+import { appCardPreview } from "./WorkoutAppCard";
 
 const STATUS_OPTIONS: SelectOption<ContentStatus>[] = (
 	["draft", "published", "hidden", "deleted"] as const
@@ -90,6 +91,7 @@ export function WorkoutsPage({
 					id={workout.id}
 					detail={workout.internalTitle}
 					appLink={workoutDeepLink(workout.id)}
+					hoverPreview={appCardPreview(workout)}
 				/>
 			),
 		},

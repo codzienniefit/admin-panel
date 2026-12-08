@@ -19,14 +19,19 @@ const SHAPES = {
 
 export type ThumbnailShape = keyof typeof SHAPES;
 
+/** What hovering shows instead of the enlarged picture (a workout's card). */
+type HoverContent = { content: ReactNode; width: number; height: number };
+
 export function ListThumbnail({
 	path,
 	shape,
 	placeholder,
+	hoverPreview,
 }: {
 	path: string | null | undefined;
 	shape: ThumbnailShape;
 	placeholder?: string;
+	hoverPreview?: HoverContent;
 }) {
 	return (
 		<MediaImage
@@ -35,6 +40,7 @@ export function ListThumbnail({
 			imageClassName="bg-hover object-cover"
 			placeholder={placeholder}
 			zoomOnHover
+			hoverPreview={hoverPreview}
 		/>
 	);
 }
@@ -47,6 +53,7 @@ export function RowHeading({
 	id,
 	detail,
 	appLink,
+	hoverPreview,
 }: {
 	imagePath: string | null | undefined;
 	shape: ThumbnailShape;
@@ -56,10 +63,15 @@ export function RowHeading({
 	detail?: string | null;
 	/** The row's link into the app (codzienniefit://…). */
 	appLink: string;
+	hoverPreview?: HoverContent;
 }): ReactNode {
 	return (
 		<span className="flex items-center gap-3">
-			<ListThumbnail path={imagePath} shape={shape} />
+			<ListThumbnail
+				path={imagePath}
+				shape={shape}
+				hoverPreview={hoverPreview}
+			/>
 			<span className="block min-w-0 flex-1">
 				<span className="block truncate" title={title}>
 					{title || "Bez nazwy"}

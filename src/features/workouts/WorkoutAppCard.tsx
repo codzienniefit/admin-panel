@@ -1,4 +1,6 @@
+import type { Workout } from "@/data/schemas/workout";
 import { appCardTab, appLevelLine, appMinutes } from "@/domain/appCard";
+import { optionTitles, useConfig } from "@/features/config/useConfig";
 import { MediaImage } from "@/features/media/MediaImage";
 
 // A workout's card as the mobile app draws it on the list of workouts: the
@@ -141,3 +143,44 @@ export function WorkoutAppCard({
 		</div>
 	);
 }
+
+/** The card's size on screen: 220 points of picture inside an 8-point border. */
+export const APP_CARD_SIZE = { width: 351, height: 236 } as const;
+
+/** What a workout's card is drawn from. */
+export type AppCardSource = Pick<
+	Workout,
+	| "title"
+	| "levelId"
+	| "durationMinutes"
+	| "pro"
+	| "imageRelativePath"
+	| "liveAtUtc"
+	| "availableAtUtc"
+	| "equipmentIds"
+	| "trainingTypeIds"
+>;
+
+/** A workout's card, with its equipment and types named as the app names them. */
+export function WorkoutAppCardOf({ workout }: { workout: AppCardSource }) {
+	const config = useConfig().workouts;
+	return (
+		<WorkoutAppCard
+			title={workout.title}
+			levelId={workout.levelId}
+			durationMinutes={Number(workout.durationMinutes) || 0}
+			pro={workout.pro}
+			imageRelativePath={workout.imageRelativePath}
+			liveAtUtc={workout.liveAtUtc}
+			availableAtUtc={workout.availableAtUtc}
+			equipment={optionTitles(config.equipmentTypes, workout.equipmentIds)}
+			types={optionTitles(config.trainingTypes, workout.trainingTypeIds)}
+		/>
+	);
+}
+
+/** The card shown beside a workout's thumbnail while it is hovered. */
+export const appCardPreview = (workout: AppCardSource) => ({
+	content: <WorkoutAppCardOf workout={workout} />,
+	...APP_CARD_SIZE,
+});

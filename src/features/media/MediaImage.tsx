@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { mediaUrl } from "@/data/collections/media";
 import { Spinner } from "@/ui/Loading";
 import { useHoverZoom } from "./HoverZoom";
@@ -37,6 +37,8 @@ interface MediaImageProps {
 	placeholderClassName?: string;
 	/** In a list: the picture about three times larger while hovered. */
 	zoomOnHover?: boolean;
+	/** Shown instead of the enlarged picture while hovered, at this size. */
+	hoverPreview?: { content: ReactNode; width: number; height: number };
 }
 
 /** What happened so far, for one path: another path starts from nothing. */
@@ -66,13 +68,19 @@ export function MediaImage({
 	imageClassName = "object-cover",
 	placeholderClassName = DASHED,
 	zoomOnHover = false,
+	hoverPreview,
 }: MediaImageProps) {
 	const [attempt, setAttempt] = useState<Attempt>(() => fresh(path));
 	const current = attempt.path === path ? attempt : fresh(path);
-	// only a picture that has loaded is enlarged (the browser has it already)
+	// only once the picture has loaded (the browser has it already)
 	const { handlers, zoom } = useHoverZoom(
-		path ? mediaUrl(path) : null,
-		zoomOnHover && current.loaded,
+		!current.loaded || !path
+			? null
+			: hoverPreview
+				? { kind: "content", ...hoverPreview }
+				: zoomOnHover
+					? { kind: "image", src: mediaUrl(path) }
+					: null,
 	);
 
 	const delay = current.waiting

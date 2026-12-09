@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "@/data/api/errors";
 import type { SaveOptions } from "@/data/api/types";
-import { createSaver, type Versioned } from "./saver";
+import { createSaver, sameContent, type Versioned } from "./saver";
 
 // The saver against a small pretend server: rows with etags, a stale etag
 // answered with a conflict that carries the current row. No collection, no
@@ -844,5 +844,37 @@ describe("held edits", () => {
 		expect(updates).toEqual([]);
 		expect(notified).toBe(0);
 		expect(saver.status.get()).toEqual({});
+	});
+});
+
+// Used to tell a save that already landed (its answer was lost) from one that
+// did not: only what the person can change counts.
+describe("sameContent", () => {
+	const row = {
+		id: "C1",
+		etag: "1",
+		updatedAtUtc: "a",
+		title: "Joga",
+		tags: ["x"],
+	};
+
+	it("ignores what the server owns, the panel's own $ keys and fields left undefined", () => {
+		expect(
+			sameContent(row, {
+				...row,
+				etag: "2",
+				updatedAtUtc: "b",
+				warnings: [{ path: "title" }],
+				$synced: true,
+				comment: undefined,
+			}),
+		).toBe(true);
+	});
+
+	it("sees any change to content, a nested one and a null that clears too", () => {
+		expect(sameContent(row, { ...row, title: "Pilates" })).toBe(false);
+		expect(sameContent(row, { ...row, tags: ["x", "y"] })).toBe(false);
+		expect(sameContent(row, { ...row, comment: null })).toBe(false);
+		expect(sameContent(row, { ...row, x_addedByNewerBackend: 1 })).toBe(false);
 	});
 });

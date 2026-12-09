@@ -118,3 +118,29 @@ test("sample data keeps changes across a reload until it is reset", async ({
 	await expect(page.locator('input[value="Archiwum"]')).toHaveCount(1);
 	await expect(added).toHaveCount(0);
 });
+
+test("a new workout whose answer is lost says it may be saved, instead of inviting a second one", async ({
+	page,
+}) => {
+	await open(page, "/workouts");
+	const controls = await sampleData(page);
+	await controls
+		.getByRole("switch", { name: "Następny zapis się nie uda" })
+		.click();
+	await controls.getByRole("button", { name: "Zamknij" }).last().click();
+
+	await page.getByRole("button", { name: "Nowy trening" }).click();
+	const editor = dialog(page, "Nowy trening");
+	await editor
+		.getByRole("textbox", { name: "Nazwa" })
+		.fill("[TEST] Trening bez odpowiedzi");
+	await editor.getByRole("button", { name: "Zapisz szkic" }).click();
+
+	await expect(
+		page.getByText(/Nie wiadomo, czy się zapisało/).first(),
+	).toBeVisible();
+	// what was typed is still there to look at, not thrown away
+	await expect(editor.getByRole("textbox", { name: "Nazwa" })).toHaveValue(
+		"[TEST] Trening bez odpowiedzi",
+	);
+});

@@ -16,6 +16,28 @@ interface MultiSelectProps<T extends string> {
 }
 
 /**
+ * What the control shows as picked, and what it lists. In the stored order,
+ * and every stored value, also one the options do not have (a retired id, or
+ * one the panel does not know yet): shown as it is, so that ticking something
+ * else neither drops it nor reorders the rest.
+ */
+export function multiSelection<T extends string>(
+	options: readonly SelectOption<T>[],
+	value: readonly T[],
+): { selected: SelectOption<T>[]; items: SelectOption<T>[] } {
+	const known = new Map(options.map((option) => [option.value, option]));
+	const selected = value.map(
+		(id): SelectOption<T> =>
+			known.get(id) ?? { value: id, label: id, tone: "grey" },
+	);
+	const items = [
+		...options,
+		...selected.filter((option) => !known.has(option.value)),
+	];
+	return { selected, items };
+}
+
+/**
  * The dropdown for picking several values. Same behaviour as Select: tap, a
  * scrollable list of everything, type to filter. The list stays open while
  * values are being ticked.
@@ -32,18 +54,7 @@ export function MultiSelect<T extends string>({
 	invalid = false,
 	className = "",
 }: MultiSelectProps<T>) {
-	// In the stored order, and every stored value, also one the options do not
-	// have (a retired id, or one the panel does not know yet): shown as it is,
-	// so that ticking something else neither drops it nor reorders the rest.
-	const known = new Map(options.map((option) => [option.value, option]));
-	const selected = value.map(
-		(id): SelectOption<T> =>
-			known.get(id) ?? { value: id, label: id, tone: "grey" },
-	);
-	const items = [
-		...options,
-		...selected.filter((option) => !known.has(option.value)),
-	];
+	const { selected, items } = multiSelection(options, value);
 
 	return (
 		<Combobox.Root

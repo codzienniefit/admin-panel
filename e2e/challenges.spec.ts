@@ -248,3 +248,33 @@ test("something once published is never a draft again, and comes back from the b
 	await expect(toast(page, "Wyzwanie przywrócone jako ukryte")).toBeVisible();
 	await expect(page.getByText("Ukryte", { exact: true }).first()).toBeVisible();
 });
+
+test("the level of a variant is fixed once the app has shown the challenge, and free in a draft", async ({
+	page,
+}) => {
+	// published: people may be part-way through, and their attempts are kept by level
+	await open(page, "/challenges/C13");
+	await page
+		.getByRole("region", { name: "Warianty" })
+		.getByRole("button", { name: "Ustawienia" })
+		.first()
+		.click();
+	let settings = dialog(page, "Ustawienia wariantu");
+	await expect(
+		settings.getByRole("combobox", { name: "Poziom", exact: true }),
+	).toBeDisabled();
+	await expect(settings).toContainText("poziomu wariantu nie można zmienić");
+	await settings.getByRole("button", { name: "Anuluj" }).click();
+
+	// a draft the app never showed
+	await open(page, "/challenges/C22");
+	await page
+		.getByRole("region", { name: "Warianty" })
+		.getByRole("button", { name: "Ustawienia" })
+		.first()
+		.click();
+	settings = dialog(page, "Ustawienia wariantu");
+	await expect(
+		settings.getByRole("combobox", { name: "Poziom", exact: true }),
+	).toBeEnabled();
+});

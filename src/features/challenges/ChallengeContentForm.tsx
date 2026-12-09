@@ -1,8 +1,16 @@
 import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import type { ApiIssue } from "@/data/api/errors";
-import { blankChallenge, type Challenge } from "@/data/schemas/challenge";
-import { resizeDays, workoutsLostByResize } from "@/domain/challengeRules";
+import {
+	blankChallenge,
+	type Challenge,
+	type ContentStatus,
+} from "@/data/schemas/challenge";
+import {
+	challengeIssues,
+	resizeDays,
+	workoutsLostByResize,
+} from "@/domain/challengeRules";
 import { prunePlanning } from "@/domain/plannerOps";
 import { deepEqual } from "@/domain/rebase";
 import {
@@ -10,12 +18,18 @@ import {
 	startingRecommendations,
 	storedRecommendations,
 } from "@/domain/recommendations";
+import { restoredAs } from "@/domain/statusRules";
 import { plural } from "@/domain/text";
 import { trainingTypeIdsOf } from "@/features/config/useConfig";
 import { ContentField } from "@/features/content/ContentField";
 import { MediaField } from "@/features/media/MediaField";
 import { applyPlanningChange } from "@/features/planner/planningActions";
 import { usePlanning } from "@/features/planner/usePlanning";
+import {
+	confirmStatus,
+	StatusField,
+	statusDone,
+} from "@/features/saving/StatusField";
 import { useUnsavedGuard } from "@/features/saving/useUnsavedGuard";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
@@ -28,11 +42,7 @@ import { OrderedSelect } from "@/ui/OrderedSelect";
 import { Select } from "@/ui/Select";
 import { Switch } from "@/ui/Switch";
 import { attempt, whileBusy } from "@/ui/tasks";
-import {
-	applyChallengeChange,
-	markUnsaved,
-	offerCandidate,
-} from "./challengeActions";
+import { applyChallengeChange, offerCandidate } from "./challengeActions";
 import { useChallengeRules } from "./useChallengeRules";
 
 /** The app shows the first two (the next plan, then the alternative). */
@@ -40,6 +50,7 @@ const RECOMMENDED_NEXT_MAX = 3;
 
 /** What the form holds. Lists of ids typed by hand are kept as text. */
 export interface FormValues {
+	status: ContentStatus;
 	title: string;
 	subtitle: string;
 	internalTitle: string;
@@ -65,6 +76,7 @@ export interface FormValues {
 }
 
 export const fromChallenge = (challenge: Challenge): FormValues => ({
+	status: challenge.status,
 	title: challenge.title,
 	subtitle: challenge.subtitle ?? "",
 	internalTitle: challenge.internalTitle ?? "",
@@ -115,6 +127,7 @@ export function applyValues(
 	const edited = (field: keyof FormValues) =>
 		!deepEqual(values[field], opened[field]);
 
+	if (edited("status")) draft.status = values.status;
 	if (edited("title")) draft.title = values.title.trim();
 	if (edited("subtitle")) draft.subtitle = values.subtitle.trim();
 	if (edited("internalTitle"))
@@ -206,12 +219,6 @@ export function ChallengeContentForm({ challenge }: { challenge: Challenge }) {
 	/** The form's values when it was filled, or last saved. */
 	const opened = () => formState.defaultValues as FormValues;
 
-	// Status actions in the page header wait while this form has unsaved input.
-	useEffect(() => {
-		markUnsaved(challenge.id, dirty);
-		return () => markUnsaved(challenge.id, false);
-	}, [challenge.id, dirty]);
-
 	// The JSON preview in the page header shows what this form would save.
 	useEffect(() =>
 		offerCandidate(challenge.id, () => {
@@ -240,6 +247,34 @@ export function ChallengeContentForm({ challenge }: { challenge: Challenge }) {
 		form.clearErrors();
 		setOther([]);
 		const values = form.getValues();
+		const before = opened();
+		const moved = values.status !== challenge.status;
+
+		if (moved) {
+			// Checked before asking: a change that cannot go through is not
+			// worth a question.
+			const candidate = structuredClone(challenge);
+			applyValues(candidate, values, before);
+			const issues = challengeIssues(candidate, config, context);
+			if (issues.length > 0) {
+				showIssues(issues);
+				return;
+			}
+			const withEdits = (Object.keys(values) as Array<keyof FormValues>).some(
+				(field) =>
+					field !== "status" && !deepEqual(values[field], before[field]),
+			);
+			if (
+				!(await confirmStatus(
+					"challenge",
+					challenge.status,
+					values.status,
+					withEdits,
+				))
+			) {
+				return;
+			}
+		}
 
 		const lengthDays = Math.max(1, Math.round(Number(values.lengthDays)) || 1);
 		const lost = workoutsLostByResize(challenge.paths, lengthDays);
@@ -257,8 +292,16 @@ export function ChallengeContentForm({ challenge }: { challenge: Challenge }) {
 			attempt(async () => {
 				const result = await applyChallengeChange(
 					challenge,
-					(draft) => applyValues(draft, values, opened()),
-					{ config, context, done: "Zapisano" },
+					(draft) => applyValues(draft, values, before),
+					{
+						config,
+						context,
+						done: !moved
+							? "Zapisano"
+							: challenge.status === "deleted"
+								? restoredAs(challenge, "challenge")
+								: (statusDone("challenge", values.status) ?? "Zapisano"),
+					},
 				);
 				// Notes and colours of days that no longer exist go with them.
 				if (result.ok && planning && lengthDays < challenge.lengthDays) {
@@ -301,6 +344,28 @@ export function ChallengeContentForm({ challenge }: { challenge: Challenge }) {
 			className="flex flex-col gap-4 pb-20"
 		>
 			<IssuesNotice title="Nie można zapisać" issues={other} />
+
+			<Card className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+				<Controller
+					control={control}
+					name="status"
+					render={({ field }) => (
+						<StatusField
+							noun="challenge"
+							stored={challenge}
+							value={field.value}
+							onChange={field.onChange}
+							blocked={
+								context.promotedChallengeId === challenge.id
+									? { deleted: "jest promowane" }
+									: undefined
+							}
+							disabled={busy}
+							error={error("status")}
+						/>
+					)}
+				/>
+			</Card>
 
 			<fieldset
 				disabled={readOnly || busy}
@@ -629,30 +694,28 @@ export function ChallengeContentForm({ challenge }: { challenge: Challenge }) {
 				</Card>
 			</fieldset>
 
-			{!readOnly && (
-				<div className="fixed inset-x-0 bottom-0 z-30 border-line border-t bg-surface">
-					<div className="mx-auto flex max-w-[1500px] items-center justify-end gap-3 px-4 py-3 md:px-6">
-						<span className="text-sm text-muted">
-							{dirty ? "Niezapisane zmiany" : "Brak zmian"}
-						</span>
-						<Button
-							size="md"
-							disabled={!dirty || busy}
-							onClick={() => form.reset(fromChallenge(challenge))}
-						>
-							Cofnij zmiany
-						</Button>
-						<Button
-							type="submit"
-							variant="primary"
-							size="md"
-							disabled={!dirty || busy}
-						>
-							{busy ? "Zapisywanie…" : "Zapisz zmiany"}
-						</Button>
-					</div>
+			<div className="fixed inset-x-0 bottom-0 z-30 border-line border-t bg-surface">
+				<div className="mx-auto flex max-w-[1500px] items-center justify-end gap-3 px-4 py-3 md:px-6">
+					<span className="text-sm text-muted">
+						{dirty ? "Niezapisane zmiany" : "Brak zmian"}
+					</span>
+					<Button
+						size="md"
+						disabled={!dirty || busy}
+						onClick={() => form.reset(fromChallenge(challenge))}
+					>
+						Cofnij zmiany
+					</Button>
+					<Button
+						type="submit"
+						variant="primary"
+						size="md"
+						disabled={!dirty || busy}
+					>
+						{busy ? "Zapisywanie…" : "Zapisz zmiany"}
+					</Button>
 				</div>
-			)}
+			</div>
 		</form>
 	);
 }

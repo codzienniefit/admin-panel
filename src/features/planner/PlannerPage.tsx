@@ -33,7 +33,6 @@ import {
 import { availablePlanTypes, resolveConditions } from "@/domain/planningRules";
 import { MAX_WORKOUTS_PER_DAY, toWeeks } from "@/domain/schedule";
 import { validateWeek, type WeekInput } from "@/domain/weekValidation";
-import { markUnsaved } from "@/features/challenges/challengeActions";
 import { useChallengeRules } from "@/features/challenges/useChallengeRules";
 import { VariantDialog } from "@/features/challenges/VariantDialog";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
@@ -138,12 +137,6 @@ export function PlannerPage({
 	useEffect(() => {
 		if (pathExists) rememberPlan(challengeId, pathId);
 	}, [challengeId, pathId, pathExists]);
-
-	// The challenge header's status actions wait while changes are staged.
-	useEffect(() => {
-		markUnsaved(challengeId, isStaged);
-		return () => markUnsaved(challengeId, false);
-	}, [challengeId, isStaged]);
 
 	const refuse = (reason: string | null) => {
 		if (reason) toast({ title: reason, tone: "amber" });

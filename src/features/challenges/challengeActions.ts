@@ -11,7 +11,6 @@ import {
 	type ChangeResult,
 } from "@/features/saving/applyChange";
 import { newId } from "@/lib/ids";
-import { createStore } from "@/lib/store";
 
 export type { ChangeResult } from "@/features/saving/applyChange";
 export { toastIssues } from "@/features/saving/applyChange";
@@ -32,23 +31,6 @@ export function applyChallengeChange(
 	return applyChange(challengeTarget, challenge, change, {
 		issuesOf: (candidate) => challengeIssues(candidate, config, context),
 		done,
-	});
-}
-
-/**
- * Challenges with unsaved input on screen: the content form, or schedule
- * changes staged in the planner. Status actions wait for a save, so that
- * "Opublikuj" never publishes something other than what is on screen.
- */
-export const unsavedContent = createStore<ReadonlySet<string>>(new Set());
-
-export function markUnsaved(challengeId: string, unsaved: boolean): void {
-	unsavedContent.set((current) => {
-		if (current.has(challengeId) === unsaved) return current;
-		const next = new Set(current);
-		if (unsaved) next.add(challengeId);
-		else next.delete(challengeId);
-		return next;
 	});
 }
 

@@ -134,7 +134,7 @@ test("a new workout whose answer is lost says it may be saved, instead of inviti
 	await editor
 		.getByRole("textbox", { name: "Nazwa" })
 		.fill("[TEST] Trening bez odpowiedzi");
-	await editor.getByRole("button", { name: "Zapisz szkic" }).click();
+	await editor.getByRole("button", { name: "Utwórz trening" }).click();
 
 	await expect(
 		page.getByText(/Nie wiadomo, czy się zapisało/).first(),

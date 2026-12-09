@@ -17,6 +17,20 @@ const stored = (overrides: Partial<Challenge> = {}): Challenge => ({
 });
 
 describe("applyValues", () => {
+	it("writes the status only when it was changed in the form", () => {
+		const challenge = stored({ status: "published" });
+		const opened = fromChallenge(challenge);
+
+		// someone hid it meanwhile; an edit of the title keeps that
+		const hidden = structuredClone({ ...challenge, status: "hidden" as const });
+		applyValues(hidden, { ...opened, title: "Wiosna 2027" }, opened);
+		expect(hidden.status).toBe("hidden");
+
+		const draft = structuredClone(challenge);
+		applyValues(draft, { ...opened, status: "hidden" }, opened);
+		expect(draft.status).toBe("hidden");
+	});
+
 	it("writes nothing when nothing was changed in the form", () => {
 		const challenge = stored({ subtitle: " z odstępem " });
 		const draft = structuredClone(challenge);

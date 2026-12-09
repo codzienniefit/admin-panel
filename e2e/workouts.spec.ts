@@ -27,7 +27,7 @@ test("a new workout needs a name, then is saved as a draft", async ({
 	await page.getByRole("button", { name: "Nowy trening" }).click();
 	const editor = dialog(page, "Nowy trening");
 
-	await editor.getByRole("button", { name: "Zapisz szkic" }).click();
+	await editor.getByRole("button", { name: "Utwórz trening" }).click();
 	await expect(editor.getByRole("textbox", { name: "Nazwa" })).toHaveAttribute(
 		"aria-invalid",
 		"true",
@@ -36,7 +36,7 @@ test("a new workout needs a name, then is saved as a draft", async ({
 	await editor
 		.getByRole("textbox", { name: "Nazwa" })
 		.fill("[TEST] Nowy trening z testu");
-	await editor.getByRole("button", { name: "Zapisz szkic" }).click();
+	await editor.getByRole("button", { name: "Utwórz trening" }).click();
 	await expect(toast(page, "Trening utworzony")).toBeVisible();
 
 	await open(page, "/workouts?q=%5BTEST%5D&status=draft");
@@ -118,4 +118,47 @@ test("opening and closing a workout leaves the list where it was", async ({
 	await page.getByRole("link", { name: "Wyzwania" }).click();
 	await expect(page).toHaveURL(/\/challenges/);
 	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test("the status is picked in the form and saved with the rest, after a question that says so", async ({
+	page,
+}) => {
+	// W1 is published and in a challenge's plan.
+	await open(page, "/workouts/W1");
+	const editor = dialog(page, "Poranna mobilność bioder");
+	await editor
+		.getByRole("textbox", { name: "Komentarz" })
+		.fill("ukryty w teście");
+
+	// in a plan: not to the bin; published once: never a draft again
+	await editor.getByRole("combobox", { name: "Status", exact: true }).click();
+	await expect(page.getByRole("option", { name: /^W koszu/ })).toHaveAttribute(
+		"aria-disabled",
+		"true",
+	);
+	await expect(page.getByRole("option", { name: /^Szkic/ })).toHaveAttribute(
+		"aria-disabled",
+		"true",
+	);
+	await page.getByRole("option", { name: /^Ukryte/ }).click();
+	await expect(
+		editor.getByText(/Zmieni się po kliknięciu „Zapisz zmiany”/),
+	).toBeVisible();
+
+	await editor.getByRole("button", { name: "Zapisz zmiany" }).click();
+	const question = dialog(page, "Ukryć trening?");
+	await expect(
+		question.getByText(/Zapiszą się też pozostałe zmiany z formularza/),
+	).toBeVisible();
+	await confirm(page, "Ukryć trening?", "Zapisz i ukryj");
+	await expect(toast(page, "Trening ukryty")).toBeVisible();
+
+	await open(page, "/workouts/W1");
+	const reopened = dialog(page, "Poranna mobilność bioder");
+	await expect(
+		reopened.getByRole("combobox", { name: "Status", exact: true }),
+	).toHaveText(/Ukryte/);
+	await expect(
+		reopened.getByRole("textbox", { name: "Komentarz" }),
+	).toHaveValue("ukryty w teście");
 });

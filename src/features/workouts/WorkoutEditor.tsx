@@ -35,9 +35,13 @@ import {
 } from "@/features/saving/applyChange";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
 import { useJsonPreview } from "@/features/saving/JsonPreview";
+import {
+	confirmStatus,
+	StatusField,
+	statusDone,
+} from "@/features/saving/StatusField";
 import { useUnsavedGuard } from "@/features/saving/useUnsavedGuard";
 import { Button } from "@/ui/Button";
-import { confirm } from "@/ui/confirm";
 import { DateTimeField } from "@/ui/DateField";
 import { Dialog } from "@/ui/Dialog";
 import {
@@ -53,11 +57,9 @@ import {
 } from "@/ui/enums";
 import { Field, TextAreaField, TextField } from "@/ui/Field";
 import { generalIssue, IssuesNotice, placeIssues } from "@/ui/formIssues";
-import type { MenuAction } from "@/ui/Menu";
 import { MultiSelect } from "@/ui/MultiSelect";
 import { Notice } from "@/ui/Notice";
 import { Select } from "@/ui/Select";
-import { StatusBadge } from "@/ui/StatusBadge";
 import { Switch } from "@/ui/Switch";
 import { attempt, whileBusy } from "@/ui/tasks";
 import { toast } from "@/ui/toast";
@@ -85,6 +87,7 @@ type FormValues = Pick<
 	| "recordingStatus"
 	| "format"
 	| "runningDescription"
+	| "status"
 >;
 
 const FIELDS: ReadonlyArray<keyof FormValues> = [
@@ -106,6 +109,7 @@ const FIELDS: ReadonlyArray<keyof FormValues> = [
 	"recordingStatus",
 	"format",
 	"runningDescription",
+	"status",
 ];
 
 const FIELD_LABELS: Record<string, string> = {
@@ -242,8 +246,10 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 		"Zmiany w tym treningu nie zostały zapisane.",
 	);
 
+	// as saved; the form's own value is what the next save makes it
 	const status: ContentStatus = workout?.status ?? "draft";
 	const isDeleted = status === "deleted";
+	const nextStatus = form.watch("status");
 	const usedIn = workout ? challengesUsing(challenges ?? [], workout.id) : [];
 	const assignableBadges = (badges ?? []).filter(
 		(badge) => badge.type === "normal" && !badge.isHidden,
@@ -266,12 +272,12 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 	const edits = (values: FormValues) =>
 		editedFields(normalise(form.formState.defaultValues as FormValues), values);
 
-	/** Saves the form's fields together with a status. */
-	const save = async (nextStatus: ContentStatus) => {
+	/** Saves the form, its status included. */
+	const save = async () => {
 		form.clearErrors();
 		setProblems([]);
 		const values = normalise(form.getValues());
-		const candidate: NewWorkout = { ...base, ...values, status: nextStatus };
+		const candidate: NewWorkout = { ...base, ...values };
 		// Until the badge list has arrived the badge is not checked here (every
 		// badge would look unknown); the server checks it either way.
 		const rules = (item: NewWorkout) =>
@@ -280,14 +286,24 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 				statusChangeFrom: statusChangeFrom(workout, item),
 			});
 
+		// The same rules the server applies, checked first so that problems
+		// show next to their fields without a round trip, and before asking
+		// about a status change that could not go through anyway.
+		const issues = rules(candidate);
+		if (issues.length > 0) {
+			showIssues(issues);
+			return;
+		}
+		const { status: _status, ...otherEdits } = edits(values);
+		const sure = await confirmStatus(
+			"workout",
+			workout?.status,
+			values.status,
+			workout ? Object.keys(otherEdits).length > 0 : false,
+		);
+		if (!sure) return;
+
 		if (!workout) {
-			// The same rules the server applies, checked first so that problems
-			// show next to their fields without a round trip.
-			const issues = rules(candidate);
-			if (issues.length > 0) {
-				showIssues(issues);
-				return;
-			}
 			const created = await whileBusy(setBusy, () =>
 				attempt(() => createWorkout(candidate)),
 			);
@@ -313,7 +329,7 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 					workoutTarget,
 					workout,
 					(draft) => {
-						Object.assign(draft, edits(values), { status: nextStatus });
+						Object.assign(draft, edits(values));
 					},
 					{ issuesOf: rules },
 				),
@@ -327,11 +343,14 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 			return;
 		}
 		if (applied.value.changed) {
+			const moved = values.status !== workout.status;
+			const title = !moved
+				? "Trening zapisany"
+				: workout.status === "deleted"
+					? restoredAs(workout, "workout")
+					: (statusDone("workout", values.status) ?? "Trening zapisany");
 			toast({
-				title:
-					workout?.status === "deleted"
-						? restoredAs(workout, "workout")
-						: "Trening zapisany",
+				title,
 				description: applied.value.merged
 					? "Połączono ze zmianami innej osoby."
 					: undefined,
@@ -340,17 +359,6 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 		}
 		leave();
 		onClose();
-	};
-
-	const remove = async () => {
-		const sure = await confirm({
-			title: "Usunąć trening?",
-			description:
-				"Trening trafi do kosza i zniknie z aplikacji. Później można go przywrócić z kosza.",
-			confirmLabel: "Usuń",
-			destructive: true,
-		});
-		if (sure) await save("deleted");
 	};
 
 	const requestClose = async () => {
@@ -375,18 +383,6 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 
 	// a workout the app has shown comes back hidden, never as a draft
 	const restoreTarget = workout ? restoreStatusFor(workout) : "draft";
-	const more: MenuAction[] = [json.action];
-	if (status === "published") {
-		more.push({ label: "Ukryj", onSelect: () => void save("hidden") });
-	}
-	if (workout && !isDeleted) {
-		more.push({
-			label: usedIn.length ? "Usuń (używany w wyzwaniach)" : "Usuń",
-			destructive: true,
-			disabled: usedIn.length > 0,
-			onSelect: () => void remove(),
-		});
-	}
 
 	const error = (field: keyof FormValues) => formState.errors[field]?.message;
 
@@ -398,78 +394,53 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 			description={
 				workout
 					? `${workout.id} · zmieniono ${formatDateTime(workout.updatedAtUtc)}`
-					: "Zapisz jako szkic i dokończ później albo opublikuj od razu."
+					: "Status „Szkic” pozwala dokończyć go później; „Opublikowane” od razu pokazuje go w aplikacji."
 			}
 			size="full"
 			footer={
-				isDeleted ? (
-					<>
-						<Button size="md" onClick={onClose}>
-							Zamknij
-						</Button>
-						<Button
-							size="md"
-							variant="primary"
-							disabled={busy}
-							onClick={() => void save(restoreTarget)}
-						>
-							{restoreTarget === "hidden"
-								? "Przywróć jako ukryty"
-								: "Przywróć jako szkic"}
-						</Button>
-					</>
-				) : (
-					<>
-						<MoreActions actions={more} />
-						<Button size="md" onClick={() => void requestClose()}>
-							Anuluj
-						</Button>
-						{status === "draft" ? (
-							<>
-								<Button
-									size="md"
-									disabled={busy}
-									onClick={() => void save("draft")}
-								>
-									{busy ? "Zapisywanie…" : "Zapisz szkic"}
-								</Button>
-								<Button
-									size="md"
-									variant="primary"
-									disabled={busy}
-									onClick={() => void save("published")}
-								>
-									Opublikuj
-								</Button>
-							</>
-						) : (
-							<>
-								{status === "hidden" && (
-									<Button
-										size="md"
-										disabled={busy}
-										onClick={() => void save("published")}
-									>
-										Opublikuj
-									</Button>
-								)}
-								<Button
-									size="md"
-									variant="primary"
-									disabled={busy}
-									onClick={() => void save(status)}
-								>
-									{busy ? "Zapisywanie…" : "Zapisz zmiany"}
-								</Button>
-							</>
-						)}
-					</>
-				)
+				<>
+					<MoreActions actions={[json.action]} />
+					<Button size="md" onClick={() => void requestClose()}>
+						Anuluj
+					</Button>
+					<Button
+						size="md"
+						variant="primary"
+						disabled={busy || (isDeleted && nextStatus === "deleted")}
+						onClick={() => void save()}
+					>
+						{busy
+							? "Zapisywanie…"
+							: workout
+								? "Zapisz zmiany"
+								: "Utwórz trening"}
+					</Button>
+				</>
 			}
 		>
 			<div className="flex flex-col gap-5">
+				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+					<Controller
+						control={control}
+						name="status"
+						render={({ field }) => (
+							<StatusField
+								noun="workout"
+								stored={workout ?? undefined}
+								value={field.value}
+								onChange={field.onChange}
+								blocked={
+									usedIn.length > 0
+										? { deleted: "używany w wyzwaniach" }
+										: undefined
+								}
+								disabled={busy}
+								error={error("status")}
+							/>
+						)}
+					/>
+				</div>
 				<div className="flex flex-wrap items-center gap-2">
-					<StatusBadge status={status} />
 					{usedIn.length > 0 && (
 						<span className="text-xs text-muted">
 							Używany w:{" "}
@@ -503,8 +474,8 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 					<Notice tone="grey" title="Ten trening jest w koszu">
 						Nie widać go w aplikacji i nie można go edytować.{" "}
 						{restoreTarget === "hidden"
-							? "Był już opublikowany, więc wraca jako ukryty: osoby, które go miały, nadal go widzą, nowe go nie znajdą. Opublikujesz go ponownie, kiedy będzie gotowy."
-							: "Nigdy nie był opublikowany, więc wraca jako szkic."}
+							? "Był już opublikowany, więc wraca jako ukryty: osoby, które go miały, nadal go widzą, nowe go nie znajdą. Żeby go przywrócić, zmień status na „Ukryte” i zapisz. Opublikujesz go ponownie, kiedy będzie gotowy."
+							: "Nigdy nie był opublikowany, więc wraca jako szkic. Żeby go przywrócić, zmień status na „Szkic” i zapisz."}
 					</Notice>
 				)}
 

@@ -4,7 +4,6 @@ import {
 	dialog,
 	expect,
 	open,
-	pick,
 	test,
 	toast,
 } from "./support/test";
@@ -68,13 +67,12 @@ test("an unfinished draft cannot be published, and says why", async ({
 		page.getByRole("heading", { level: 1, name: "[TEST] Niegotowe" }),
 	).toBeVisible();
 
-	await page.getByRole("button", { name: "Opublikuj" }).click();
+	await page.getByRole("link", { name: "Treść" }).click();
+	await choose(page, "Status", /^Opublikowane/);
+	await page.getByRole("button", { name: "Zapisz zmiany" }).click();
 
-	const refusal = page
-		.getByRole("alert")
-		.filter({ hasText: "Nie można opublikować" });
-	await expect(refusal).toBeVisible();
-	await expect(refusal.getByRole("listitem").first()).toBeVisible();
+	// What is missing is said, next to its field or above the form.
+	await expect(page.getByRole("alert").first()).toBeVisible();
 	// Nothing was asked and nothing changed.
 	await expect(dialog(page, "Opublikować wyzwanie?")).toHaveCount(0);
 	await expect(page.getByText("Szkic", { exact: true }).first()).toBeVisible();
@@ -207,8 +205,9 @@ test("a published challenge is hidden only after a confirmation", async ({
 	page,
 }) => {
 	// C7 is published and not the promoted one.
-	await open(page, "/challenges/C7");
-	await pick(page, "Więcej akcji", "Ukryj");
+	await open(page, "/challenges/C7/content");
+	await choose(page, "Status", /^Ukryte/);
+	await page.getByRole("button", { name: "Zapisz zmiany" }).click();
 
 	// Saying no changes nothing.
 	const question = dialog(page, "Ukryć wyzwanie?");
@@ -217,7 +216,7 @@ test("a published challenge is hidden only after a confirmation", async ({
 		page.getByText("Opublikowane", { exact: true }).first(),
 	).toBeVisible();
 
-	await pick(page, "Więcej akcji", "Ukryj");
+	await page.getByRole("button", { name: "Zapisz zmiany" }).click();
 	await confirm(page, "Ukryć wyzwanie?", "Ukryj");
 	await expect(toast(page, "Wyzwanie ukryte")).toBeVisible();
 	await expect(page.getByText("Ukryte", { exact: true }).first()).toBeVisible();
@@ -227,24 +226,34 @@ test("something once published is never a draft again, and comes back from the b
 	page,
 }) => {
 	// C7 is published and not the promoted one.
-	await open(page, "/challenges/C7");
-	await pick(page, "Więcej akcji", "Ukryj");
+	await open(page, "/challenges/C7/content");
+	const status = page.getByRole("combobox", { name: "Status", exact: true });
+	await choose(page, "Status", /^Ukryte/);
+	await page.getByRole("button", { name: "Zapisz zmiany" }).click();
 	await confirm(page, "Ukryć wyzwanie?", "Ukryj");
 	await expect(toast(page, "Wyzwanie ukryte")).toBeVisible();
 
 	// hidden: no way back to a draft
-	await page.getByRole("button", { name: "Więcej akcji", exact: true }).click();
-	await expect(
-		page.getByRole("menuitem", { name: "Cofnij do szkicu" }),
-	).toHaveCount(0);
-	await page.getByRole("menuitem", { name: /^Usuń/ }).click();
+	await status.click();
+	await expect(page.getByRole("option", { name: /^Szkic/ })).toHaveAttribute(
+		"aria-disabled",
+		"true",
+	);
+	await page.getByRole("option", { name: /^W koszu/ }).click();
+	await page.getByRole("button", { name: "Zapisz zmiany" }).click();
 	await confirm(page, "Usunąć wyzwanie?", "Usuń");
 	await expect(toast(page, "Wyzwanie w koszu")).toBeVisible();
 
 	await expect(
 		page.getByText(/Było już opublikowane, więc wraca jako ukryte/),
 	).toBeVisible();
-	await page.getByRole("button", { name: "Przywróć jako ukryte" }).click();
+	// from the bin: only back as hidden
+	await status.click();
+	await expect(
+		page.getByRole("option", { name: /^Opublikowane/ }),
+	).toHaveAttribute("aria-disabled", "true");
+	await page.getByRole("option", { name: /^Ukryte/ }).click();
+	await page.getByRole("button", { name: "Zapisz zmiany" }).click();
 	await expect(toast(page, "Wyzwanie przywrócone jako ukryte")).toBeVisible();
 	await expect(page.getByText("Ukryte", { exact: true }).first()).toBeVisible();
 });

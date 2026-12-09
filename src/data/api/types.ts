@@ -118,10 +118,17 @@ export interface ApiClient {
 		badges(uid: string): Promise<UserBadge[]>;
 		progress(uid: string): Promise<UserProgress>;
 		changeEmail(uid: string, email: string): Promise<UserAccount>;
-		/** Gives a manual badge by hand; returns the person's badges. */
-		grantBadge(uid: string, badgeId: string): Promise<UserBadge[]>;
-		/** Takes back a badge that was given by hand or claimed with a code. */
-		revokeBadge(uid: string, badge: UserBadge): Promise<UserBadge[]>;
+		/**
+		 * Gives a manual badge by hand. Returns the person's badges after it;
+		 * null when the grant went through but reading the list again failed
+		 * (which says nothing about the grant).
+		 */
+		grantBadge(uid: string, badgeId: string): Promise<UserBadge[] | null>;
+		/**
+		 * Takes back a badge that was given by hand or claimed with a code;
+		 * the same answer as `grantBadge`.
+		 */
+		revokeBadge(uid: string, badge: UserBadge): Promise<UserBadge[] | null>;
 	};
 	planning: {
 		/**

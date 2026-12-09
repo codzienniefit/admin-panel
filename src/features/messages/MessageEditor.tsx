@@ -23,11 +23,12 @@ import {
 	messageIssues,
 	recipientsText,
 	requiredGroupValue,
+	sendingIssues,
 	type TargetGroups,
 } from "@/domain/messageRules";
 import { useConfig } from "@/features/config/useConfig";
 import { ContentField } from "@/features/content/ContentField";
-import { applyChange } from "@/features/saving/applyChange";
+import { applyChange, editedFields } from "@/features/saving/applyChange";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
 import { useUnsavedGuard } from "@/features/saving/useUnsavedGuard";
 import { Button } from "@/ui/Button";
@@ -47,7 +48,7 @@ import { Tag } from "@/ui/Tag";
 import { attempt, whileBusy } from "@/ui/tasks";
 import { toast } from "@/ui/toast";
 import { duplicateMessage, performMessageAction } from "./messageActions";
-import { messageStatusMeta, targetGroupMeta } from "./messageMeta";
+import { messageStatusMeta, sendingMeta, targetGroupMeta } from "./messageMeta";
 
 /** The fields the form edits. Everything else on a message passes through. */
 type FormValues = MessageContent;
@@ -173,6 +174,7 @@ function MessageForm({
 	const status = message?.status ?? "draft";
 	const editable = isEditable(status);
 	const statusMeta = messageStatusMeta(status, states);
+	const sendingTag = message ? sendingMeta(message) : null;
 	const dirty = editable && formState.isDirty;
 	// Leaving another way (the browser's Back, a link in the top bar) asks
 	// first. The editor's own buttons have asked or saved already.
@@ -264,7 +266,14 @@ function MessageForm({
 					messageTarget,
 					message,
 					(draft) => {
-						Object.assign(draft, values);
+						// Only what was typed since the form was filled; see `editedFields`.
+						Object.assign(
+							draft,
+							editedFields(
+								normalise(form.formState.defaultValues as FormValues, groups),
+								values,
+							),
+						);
 					},
 					{ issuesOf: rules },
 				),
@@ -377,9 +386,14 @@ function MessageForm({
 		dirty ? `${label} (najpierw zapisz zmiany)` : label;
 	const more: MenuAction[] = [];
 	if (message) {
+		// No copy of a draft that is being sent or whose send stopped part-way.
+		const sending = sendingIssues(message);
 		more.push({
-			label: afterSaving("Utwórz kopię roboczą"),
-			disabled: dirty || busy,
+			label:
+				sending.length > 0
+					? "Utwórz kopię roboczą (trwa albo przerwano wysyłkę)"
+					: afterSaving("Utwórz kopię roboczą"),
+			disabled: dirty || busy || sending.length > 0,
 			onSelect: () => void duplicate(),
 		});
 	}
@@ -492,8 +506,11 @@ function MessageForm({
 				>
 					{message && (
 						<div className="flex flex-col gap-3">
-							<div>
+							<div className="flex flex-wrap gap-1">
 								<Tag tone={statusMeta.tone}>{statusMeta.label}</Tag>
+								{sendingTag && (
+									<Tag tone={sendingTag.tone}>{sendingTag.label}</Tag>
+								)}
 							</div>
 							<Facts items={facts} />
 						</div>

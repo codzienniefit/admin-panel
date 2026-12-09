@@ -62,20 +62,33 @@ export async function changeUserEmail(
 	return account;
 }
 
+/** Reads an account again, after a change whose outcome is not known. */
+export function refreshUserAccount(uid: string): void {
+	void queryClient.invalidateQueries({
+		queryKey: userAccountQuery(uid).queryKey,
+	});
+}
+
+/**
+ * The list after a grant or a revoke that went through. Without one (reading
+ * it again failed) the cached list is stale, so it is read again when shown.
+ */
+function keepBadges(uid: string, held: UserBadge[] | null) {
+	const key = userBadgesQuery(uid).queryKey;
+	if (held) queryClient.setQueryData(key, held);
+	else void queryClient.invalidateQueries({ queryKey: key });
+}
+
 export async function grantUserBadge(
 	uid: string,
 	badgeId: string,
-): Promise<UserBadge[]> {
-	const held = await api.users.grantBadge(uid, badgeId);
-	queryClient.setQueryData(userBadgesQuery(uid).queryKey, held);
-	return held;
+): Promise<void> {
+	keepBadges(uid, await api.users.grantBadge(uid, badgeId));
 }
 
 export async function revokeUserBadge(
 	uid: string,
 	badge: UserBadge,
-): Promise<UserBadge[]> {
-	const held = await api.users.revokeBadge(uid, badge);
-	queryClient.setQueryData(userBadgesQuery(uid).queryKey, held);
-	return held;
+): Promise<void> {
+	keepBadges(uid, await api.users.revokeBadge(uid, badge));
 }

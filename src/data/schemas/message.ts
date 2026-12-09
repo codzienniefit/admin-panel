@@ -24,6 +24,13 @@ export const messageSchema = z.looseObject({
 	sentAtUtc: optionalText,
 	archivedAtUtc: optionalText,
 	updatedAtUtc: z.string(),
+	/** Set by the backend while the draft is being sent (it is still a draft). */
+	sendingStartedAtUtc: z.string().nullish(),
+	/**
+	 * When delivery to people began; never cleared. On a draft: a send that
+	 * stopped part-way, so some people already have the message.
+	 */
+	deliveryStartedAtUtc: z.string().nullish(),
 });
 export type Message = z.infer<typeof messageSchema>;
 
@@ -38,6 +45,8 @@ export const newMessageSchema = messageSchema.omit({
 	sentAtUtc: true,
 	archivedAtUtc: true,
 	updatedAtUtc: true,
+	sendingStartedAtUtc: true,
+	deliveryStartedAtUtc: true,
 });
 export type NewMessage = z.infer<typeof newMessageSchema>;
 

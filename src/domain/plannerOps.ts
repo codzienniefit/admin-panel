@@ -388,9 +388,14 @@ export function setCardStep(
 }
 
 /**
- * Planning data that points at something the schedule no longer has: a
- * removed variant, a day beyond the challenge's length, a card whose workout
- * left its day. Returned as a cleaned copy; the same object when nothing is stale.
+ * Planning data that points at something the schedule no longer has: a day
+ * beyond the challenge's length, a card whose workout left its day. Returned
+ * as a cleaned copy; the same object when nothing is stale.
+ *
+ * A variant this schedule does not name is kept whole: its id may only have
+ * changed (the backend gives its own id to a variant the panel named, when the
+ * challenge goes through the status call), and the planning list moves it to
+ * the new id on its next read. Removing a variant removes its entry itself.
  */
 export function prunePlanning(
 	planning: Planning,
@@ -401,7 +406,7 @@ export function prunePlanning(
 	for (const [pathId, variant] of Object.entries(planning.variants)) {
 		const path = paths.find((p) => p.pathId === pathId);
 		if (!path) {
-			changed = true;
+			variants[pathId] = variant;
 			continue;
 		}
 		const placed = new Set(

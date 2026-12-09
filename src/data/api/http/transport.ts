@@ -224,6 +224,22 @@ export const xhrSender: Sender = (request) =>
 		xhr.send(request.body ?? null);
 	});
 
+/**
+ * JSON has no NaN or Infinity, and `JSON.stringify` writes them as `null`,
+ * which a save reads as "clear this field". A number a form could not read
+ * must stop the request instead of emptying what is stored.
+ */
+function refuseNonFinite(key: string, value: unknown): unknown {
+	if (typeof value === "number" && !Number.isFinite(value)) {
+		throw new ApiError(
+			"validation",
+			`Pole ${key || "(całość)"} nie jest liczbą, którą można zapisać (${value}). Nic nie zostało wysłane.`,
+			{ issues: [{ path: key, message: "To nie jest poprawna liczba" }] },
+		);
+	}
+	return value;
+}
+
 export function createTransport(options: TransportOptions): Transport {
 	const send = options.send ?? fetchSender;
 	const upload = options.upload ?? xhrSender;
@@ -246,7 +262,7 @@ export function createTransport(options: TransportOptions): Transport {
 			body = request.file;
 			headers["content-type"] = request.file.type || "application/octet-stream";
 		} else if (request.body !== undefined) {
-			body = JSON.stringify(request.body);
+			body = JSON.stringify(request.body, refuseNonFinite);
 			headers["content-type"] = "application/json";
 		}
 		const wire: WireRequest = {

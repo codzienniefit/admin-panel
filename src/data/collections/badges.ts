@@ -17,7 +17,7 @@ export const badgeSaver = badges.saver;
 export const badgeTarget = badges.target;
 
 export async function createBadge(input: NewBadge): Promise<Badge> {
-	return badges.addCreated(await api.badges.create(input));
+	return badges.create(() => api.badges.create(input));
 }
 
 /** Deletes a badge for good. The server refuses while it is assigned. */

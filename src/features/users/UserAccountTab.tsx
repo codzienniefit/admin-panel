@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { type ApiIssue, failureText, isApiError } from "@/data/api/errors";
-import { changeUserEmail } from "@/data/collections/users";
+import { changeUserEmail, refreshUserAccount } from "@/data/collections/users";
 import type { UserAccount } from "@/data/schemas/user";
 import { formatDateTime } from "@/domain/dates";
 import { emailIssues, normalizeEmail } from "@/domain/userRules";
@@ -43,12 +43,26 @@ export function UserAccountTab({ account }: { account: UserAccount }) {
 			show(issues);
 			return;
 		}
+		// The backend sets the new address unconfirmed, and the app then shows
+		// nothing but its "confirm your e-mail" screen until it is confirmed
+		// from the new inbox. Signing in with Google or Apple does not get
+		// past that screen either.
+		const withoutPassword = !account.providers.includes("password");
 		const sure = await confirm({
 			title: "Zmienić adres e-mail?",
-			description: account.email
-				? `Adres konta zmieni się z ${account.email} na ${next}. Sprawdź oba, zanim potwierdzisz.`
-				: `Konto nie ma dotąd adresu. Nowy adres to ${next}.`,
+			description: [
+				account.email
+					? `Adres konta zmieni się z ${account.email} na ${next}. Sprawdź oba, zanim potwierdzisz.`
+					: `Konto nie ma dotąd adresu. Nowy adres to ${next}.`,
+				"Do czasu potwierdzenia nowego adresu (link przychodzi na nową skrzynkę) aplikacja pokaże tej osobie tylko ekran potwierdzenia e-maila.",
+				withoutPassword
+					? "Ta osoba loguje się bez hasła (Google albo Apple): logowanie tak samo zatrzyma się na tym ekranie."
+					: "",
+			]
+				.filter(Boolean)
+				.join(" "),
 			confirmLabel: "Zmień adres",
+			destructive: withoutPassword,
 		});
 		if (!sure) return;
 
@@ -61,18 +75,27 @@ export function UserAccountTab({ account }: { account: UserAccount }) {
 			return;
 		}
 		const { error } = changed;
-		show(
-			isApiError(error) && error.kind === "validation"
-				? error.issues
-				: [
-						generalIssue(
-							failureText(
-								error,
-								"Nie udało się zmienić adresu. Adres konta jest taki jak przedtem; spróbuj ponownie za chwilę.",
-							),
-						),
-					],
-		);
+		if (isApiError(error) && error.kind === "validation") {
+			show(error.issues);
+			return;
+		}
+		// No answer, or a failure on the backend's side: the change may have
+		// gone through anyway. Read the account again instead of guessing.
+		const unknown =
+			!isApiError(error) || error.kind === "network" || error.kind === "server";
+		if (unknown) {
+			refreshUserAccount(account.uid);
+		}
+		show([
+			generalIssue(
+				failureText(
+					error,
+					unknown
+						? "Nie wiadomo, czy adres się zmienił: odpowiedź nie dotarła. Dane konta zostały wczytane ponownie; sprawdź adres powyżej, zanim spróbujesz jeszcze raz."
+						: "Nie udało się zmienić adresu. Adres konta jest taki jak przedtem.",
+				),
+			),
+		]);
 	};
 
 	return (

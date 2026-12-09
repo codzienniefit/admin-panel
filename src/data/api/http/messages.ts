@@ -92,6 +92,14 @@ export function toMessage(raw: unknown): Message {
 	return message;
 }
 
+/**
+ * How long a send is waited for. The backend answers only when every batch
+ * is queued, and for a group read from the whole user base that can take
+ * well over the usual 30 seconds; giving up earlier would show a send that
+ * goes on as a failure. (Azure's own limit for an HTTP answer is 230 s.)
+ */
+export const SEND_TIMEOUT_MS = 180_000;
+
 /** What the backend owns: never sent back as if the panel had set it. */
 const SERVER_OWNED = [
 	"etag",
@@ -99,8 +107,10 @@ const SERVER_OWNED = [
 	"sentAtUtc",
 	"archivedAtUtc",
 	"updatedAtUtc",
-	// Set by the backend while a send of the draft is under way.
+	// Set by the backend while a send of the draft is under way, and when
+	// delivery began.
 	"sendingStartedAtUtc",
+	"deliveryStartedAtUtc",
 ] as const;
 
 /**
@@ -177,6 +187,7 @@ export function messagesArea(
 			headers,
 			schema: actionSchema,
 			what: "Zapis wiadomości",
+			...(action === "publish" ? { timeoutMs: SEND_TIMEOUT_MS } : {}),
 		});
 		// The backend can answer a successful save without the message.
 		return answer.message ? toMessage(answer.message) : fallback();

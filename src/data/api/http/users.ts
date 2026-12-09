@@ -307,6 +307,18 @@ export function usersArea(
 		return toAccount(record, answer.hasProSubscription ?? false);
 	}
 
+	/**
+	 * The list after a change that went through. Reading it can fail on its
+	 * own; that must not make the change look refused, so it is then null.
+	 */
+	async function badgesAfterChange(uid: string): Promise<UserBadge[] | null> {
+		try {
+			return await badges(uid);
+		} catch {
+			return null;
+		}
+	}
+
 	async function badges(uid: string): Promise<UserBadge[]> {
 		const id = segment(uid);
 		const [sections, grants] = await Promise.all([
@@ -384,7 +396,7 @@ export function usersArea(
 				// refused, not looked up without it.
 				body: { userId: segment(uid), badgeId: badgeId.trim() },
 			});
-			return badges(uid);
+			return badgesAfterChange(uid);
 		},
 		async revokeBadge(uid, badge) {
 			assertWritable(capabilities, "userBadges", null);
@@ -404,7 +416,7 @@ export function usersArea(
 					grantedAtUtc: isoInstantOrNull(badge.earnedAtUtc),
 				},
 			});
-			return badges(uid);
+			return badgesAfterChange(uid);
 		},
 	};
 }

@@ -17,9 +17,7 @@ export const challengeTarget = challenges.target;
 export const persistChallengeMutations = challenges.persistMutations;
 
 export async function createChallenge(input: NewChallenge): Promise<Challenge> {
-	const created = await challenges.addCreated(
-		await api.challenges.create(input),
-	);
+	const created = await challenges.create(() => api.challenges.create(input));
 	await addBlankPlanning(created.id);
 	return created;
 }

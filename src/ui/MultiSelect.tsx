@@ -32,11 +32,22 @@ export function MultiSelect<T extends string>({
 	invalid = false,
 	className = "",
 }: MultiSelectProps<T>) {
-	const selected = options.filter((option) => value.includes(option.value));
+	// In the stored order, and every stored value, also one the options do not
+	// have (a retired id, or one the panel does not know yet): shown as it is,
+	// so that ticking something else neither drops it nor reorders the rest.
+	const known = new Map(options.map((option) => [option.value, option]));
+	const selected = value.map(
+		(id): SelectOption<T> =>
+			known.get(id) ?? { value: id, label: id, tone: "grey" },
+	);
+	const items = [
+		...options,
+		...selected.filter((option) => !known.has(option.value)),
+	];
 
 	return (
 		<Combobox.Root
-			items={options}
+			items={items}
 			multiple
 			value={selected}
 			onValueChange={(next: SelectOption<T>[]) =>

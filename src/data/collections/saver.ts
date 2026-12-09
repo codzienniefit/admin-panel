@@ -83,6 +83,21 @@ export interface Saver<T extends Versioned> {
 	dismissHeld(): void;
 }
 
+/** Fields the server writes itself, never part of what a save says. */
+const SERVER_OWNED = new Set(["etag", "updatedAtUtc", "warnings"]);
+
+/** Whether two versions say the same, apart from what the server owns. */
+export function sameContent(a: object, b: object): boolean {
+	const content = (row: object) =>
+		Object.fromEntries(
+			Object.entries(row).filter(
+				([key, value]) =>
+					!SERVER_OWNED.has(key) && !key.startsWith("$") && value !== undefined,
+			),
+		);
+	return deepEqual(content(a), content(b));
+}
+
 const MAX_REBASES = 3;
 const TRANSIENT_RETRIES = 2;
 
@@ -103,8 +118,11 @@ export function createSaver<T extends Versioned>(
 			try {
 				return await config.save(item, { etag });
 			} catch (error) {
+				// Not an answer that did not fit the contract: the save went
+				// through, and a second one would only end on its own conflict.
 				const transient =
 					isApiError(error) &&
+					!error.unexpected &&
 					(error.kind === "network" || error.kind === "server");
 				if (!transient || attempt >= TRANSIENT_RETRIES) throw error;
 				await sleep(300 * (attempt + 1));
@@ -150,6 +168,21 @@ export function createSaver<T extends Versioned>(
 			const theirs = server.get(id) ?? base;
 			const { merged, conflicts } = rebase(base, mine, theirs);
 			if (theirs.etag !== base.etag) mergedWithOthers = true;
+
+			// After a conflict: the stored version already is what this save
+			// would write. Most often it is this very save, which went through
+			// while its answer was lost (a timeout, a gateway error) and was
+			// retried. Writing it again would gain nothing, and a delete or a
+			// publish sent again as a whole save can be refused.
+			if (round > 0 && conflicts.length === 0 && sameContent(merged, theirs)) {
+				await config.writeBack(theirs);
+				setStatus(id, {
+					phase: "saved",
+					at: Date.now(),
+					mergedWithOthers: false,
+				});
+				return;
+			}
 
 			if (conflicts.length > 0) {
 				const message = "Ktoś inny zmienił to samo w międzyczasie";

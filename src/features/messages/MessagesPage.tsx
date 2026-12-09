@@ -20,6 +20,7 @@ import { Tag } from "@/ui/Tag";
 import {
 	MESSAGE_STATUSES,
 	messageStatusMeta,
+	sendingMeta,
 	targetGroupMeta,
 } from "./messageMeta";
 
@@ -86,7 +87,13 @@ export function MessagesPage({
 			header: "Status",
 			cell: (message) => {
 				const meta = messageStatusMeta(message.status, states);
-				return <Tag tone={meta.tone}>{meta.label}</Tag>;
+				const sending = sendingMeta(message);
+				return (
+					<span className="flex flex-wrap gap-1">
+						<Tag tone={meta.tone}>{meta.label}</Tag>
+						{sending && <Tag tone={sending.tone}>{sending.label}</Tag>}
+					</span>
+				);
 			},
 		},
 		{

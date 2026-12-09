@@ -1,4 +1,9 @@
-import { type ApiIssue, failureText, isApiError } from "@/data/api/errors";
+import {
+	ApiError,
+	type ApiIssue,
+	failureText,
+	isApiError,
+} from "@/data/api/errors";
 import {
 	createMessage,
 	messagesCollection,
@@ -9,6 +14,7 @@ import {
 	type MessageAction,
 	messageActionIssues,
 	recipientsText,
+	sendingIssues,
 	type TargetGroups,
 } from "@/domain/messageRules";
 import { type ConfirmOptions, confirm } from "@/ui/confirm";
@@ -54,10 +60,7 @@ function question(
 	if (action === "archive") {
 		return {
 			title: "Przenieść do archiwum?",
-			description:
-				message.status === "sent"
-					? `Wiadomość „${title}” zniknie z listy w panelu. Archiwizacja nie cofa wysyłki: odbiorcy już ją otrzymali. Wiadomość można później przywrócić z archiwum.`
-					: `Robocza wiadomość „${title}” zniknie z listy i nie zostanie wysłana. Można ją później przywrócić z archiwum.`,
+			description: `Robocza wiadomość „${title}” zniknie z listy i nie zostanie wysłana. Można ją później przywrócić z archiwum.`,
 			confirmLabel: "Przenieś do archiwum",
 			destructive: true,
 		};
@@ -144,7 +147,14 @@ export async function performMessageAction(
 }
 
 /** A new draft with the same content. Nothing about the original changes. */
-export function duplicateMessage(message: Message): Promise<Message> {
+export async function duplicateMessage(message: Message): Promise<Message> {
+	// A copy of a draft some people already have would reach them again.
+	const sending = sendingIssues(message);
+	if (sending.length > 0) {
+		throw new ApiError("validation", sending[0]?.message ?? "", {
+			issues: sending,
+		});
+	}
 	return createMessage({
 		title: `${message.title} (kopia)`,
 		from: message.from,

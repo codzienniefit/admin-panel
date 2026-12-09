@@ -266,25 +266,14 @@ describe("messages contract", () => {
 		expect((await stored(api, sent.id)).title).toBe(sent.title);
 	});
 
-	it("archives and brings back, to what the message was before", async () => {
+	it("archives a draft and brings it back; a sent message stays where it is", async () => {
 		const { api } = setup();
 		const sent = await draftOf(api, "sent");
-		const archived = await api.messages.archive(sent.id, { etag: sent.etag });
-		expect(archived).toMatchObject({
-			status: "archived",
-			sentAtUtc: sent.sentAtUtc,
-		});
-		expect(archived.archivedAtUtc).toBeTruthy();
+		// as the backend: what was delivered is not archived
 		expect(
-			await issuePaths(api.messages.archive(sent.id, { etag: archived.etag })),
+			await issuePaths(api.messages.archive(sent.id, { etag: sent.etag })),
 		).toEqual(["status"]);
-		expect(
-			await issuePaths(api.messages.send(sent.id, { etag: archived.etag })),
-		).toEqual(["status"]);
-		const back = await api.messages.unarchive(sent.id, {
-			etag: archived.etag,
-		});
-		expect(back).toMatchObject({ status: "sent", archivedAtUtc: null });
+		expect((await stored(api, sent.id)).status).toBe("sent");
 
 		const draft = await api.messages.create(complete);
 		const shelved = await api.messages.archive(draft.id, { etag: draft.etag });
@@ -759,7 +748,7 @@ describe("users contract", () => {
 		const before = await api.users.badges(user.uid);
 		expect(before.map((h) => h.badgeId)).not.toContain("s_2");
 
-		const after = await api.users.grantBadge(user.uid, "s_2");
+		const after = (await api.users.grantBadge(user.uid, "s_2")) ?? [];
 		const granted = after.find((h) => h.badgeId === "s_2");
 		expect(granted?.grantId).toBeTruthy();
 		expect(after).toHaveLength(before.length + 1);
@@ -802,7 +791,7 @@ describe("users contract", () => {
 		const { api } = setup();
 		const giver = await firstMatch(api, "maria.testowa");
 		const other = await firstMatch(api, "ewa.testowa");
-		const granted = (await api.users.grantBadge(giver.uid, "s_2")).find(
+		const granted = ((await api.users.grantBadge(giver.uid, "s_2")) ?? []).find(
 			(h) => h.badgeId === "s_2",
 		);
 		if (!granted) throw new Error("the grant is missing");

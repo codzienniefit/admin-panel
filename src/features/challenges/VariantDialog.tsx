@@ -6,6 +6,8 @@ import {
 	type PrepStatus,
 } from "@/data/schemas/planning";
 import { availablePlanTypes, PREP_LABELS } from "@/domain/planningRules";
+import { deepEqual } from "@/domain/rebase";
+import { wasShown } from "@/domain/statusRules";
 import { trainingTypeIdsOf } from "@/features/config/useConfig";
 import { applyPlanningChange } from "@/features/planner/planningActions";
 import { usePlanning } from "@/features/planner/usePlanning";
@@ -50,6 +52,8 @@ export function VariantDialog({
 			tone: levelMeta(level.id).tone,
 		}));
 
+	// The backend refuses it too (LEVEL_FIXED): attempts are kept by level.
+	const levelFixed = path != null && wasShown(challenge);
 	const [levelId, setLevelId] = useState<string | null>(
 		path?.levelId ?? levelOptions[0]?.value ?? null,
 	);
@@ -75,6 +79,16 @@ export function VariantDialog({
 	const [prepNote, setPrepNote] = useState(planned?.prepNote ?? "");
 	const [busy, setBusy] = useState(false);
 	const [problems, setProblems] = useState<string[]>([]);
+	/** The inputs as they are now, and as they were when the dialog opened. */
+	const typed = {
+		levelId,
+		frequency,
+		minimumDaysToComplete: minimumDays,
+		description,
+		pro,
+		difficultyLevelsIds: difficulty,
+	};
+	const [opened] = useState(typed);
 	const planTypes = availablePlanTypes(planning, settings);
 
 	/** Plan type and preparation status live in the planning document. */
@@ -113,6 +127,19 @@ export function VariantDialog({
 			pro,
 			difficultyLevelsIds: difficulty,
 		};
+		// What was typed differently from when the dialog opened. Only that is
+		// written: an untouched field keeps what is stored, which may have been
+		// saved by someone else since, or be a value the inputs cannot show as
+		// it is (a frequency of 3.5 would come back from the number field as 3).
+		const edits = Object.fromEntries(
+			Object.entries(settings).filter(
+				([key]) =>
+					!deepEqual(
+						typed[key as keyof typeof typed],
+						opened[key as keyof typeof opened],
+					),
+			),
+		) as Partial<typeof settings>;
 		const pathId = path?.pathId ?? newPathId();
 		setProblems([]);
 		const result = await whileBusy(setBusy, () =>
@@ -122,7 +149,7 @@ export function VariantDialog({
 					(draft) => {
 						if (path) {
 							const target = draft.paths.find((p) => p.pathId === path.pathId);
-							if (target) Object.assign(target, settings);
+							if (target) Object.assign(target, edits);
 							return;
 						}
 						const source = draft.paths.find((p) => p.pathId === copyFrom);
@@ -181,9 +208,11 @@ export function VariantDialog({
 				<Field
 					label="Poziom"
 					hint={
-						path
-							? "Zmiana poziomu wariantu, który ktoś już zaczął, przerwie tym osobom wyzwanie."
-							: undefined
+						levelFixed
+							? "Wyzwanie było już widoczne w aplikacji: poziomu wariantu nie można zmienić, bo osoby w trakcie nie mogłyby go kontynuować. Inny poziom to nowy wariant."
+							: path
+								? "Zmiana poziomu wariantu, który ktoś już zaczął, przerwie tym osobom wyzwanie."
+								: undefined
 					}
 				>
 					{() => (
@@ -192,6 +221,7 @@ export function VariantDialog({
 							options={levelOptions}
 							value={levelId}
 							onChange={setLevelId}
+							disabled={levelFixed}
 							emptyText="Wszystkie poziomy są już użyte"
 							className="w-full"
 						/>

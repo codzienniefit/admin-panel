@@ -4,6 +4,7 @@ import type { ApiIssue } from "@/data/api/errors";
 import { blankChallenge, type Challenge } from "@/data/schemas/challenge";
 import { resizeDays, workoutsLostByResize } from "@/domain/challengeRules";
 import { prunePlanning } from "@/domain/plannerOps";
+import { deepEqual } from "@/domain/rebase";
 import {
 	isDefaultRecommendations,
 	startingRecommendations,
@@ -38,7 +39,7 @@ import { useChallengeRules } from "./useChallengeRules";
 const RECOMMENDED_NEXT_MAX = 3;
 
 /** What the form holds. Lists of ids typed by hand are kept as text. */
-interface FormValues {
+export interface FormValues {
 	title: string;
 	subtitle: string;
 	internalTitle: string;
@@ -63,7 +64,7 @@ interface FormValues {
 	recommendedNext: string[];
 }
 
-const fromChallenge = (challenge: Challenge): FormValues => ({
+export const fromChallenge = (challenge: Challenge): FormValues => ({
 	title: challenge.title,
 	subtitle: challenge.subtitle ?? "",
 	internalTitle: challenge.internalTitle ?? "",
@@ -101,48 +102,79 @@ const ids = (text: string) =>
 		.filter(Boolean);
 const blank = (text: string) => text.trim() || null;
 
-/** Writes the form's values onto a challenge. */
-function applyValues(draft: Challenge, values: FormValues) {
-	draft.title = values.title.trim();
-	draft.subtitle = values.subtitle.trim();
-	draft.internalTitle = blank(values.internalTitle);
-	draft.categoryId = values.categoryId;
-	draft.goalsIds = values.goalsIds;
-	draft.difficultyLevelsIds = values.difficultyLevelsIds;
-	draft.addedAtUtc = values.addedAtUtc;
-	draft.liveAtUtc = values.liveAtUtc;
-	draft.endsAtUtc = values.endsAtUtc;
-	draft.availableAtUtc = values.availableAtUtc;
-	draft.visibleDaysUpFront =
-		values.visibleDaysUpFront.trim() === ""
-			? null
-			: Number(values.visibleDaysUpFront);
-	draft.pro = values.pro;
-	// Access ids only mean something on a paid challenge.
-	draft.unlockedByEntitlementIds = values.pro ? ids(values.unlockedBy) : [];
-	draft.offeringId = values.pro ? blank(values.offeringId) : null;
-	draft.discountedForEntitlementIds = values.pro
-		? ids(values.discountedFor)
-		: [];
-	draft.offeringDiscountedId = values.pro
-		? blank(values.offeringDiscountedId)
-		: null;
-	draft.badgeId = values.badgeId;
-	draft.perfectCompletionBadgeId = values.perfectCompletionBadgeId;
-	draft.imageRelativePath = values.imageRelativePath;
-	draft.descriptionFancyContent = values.descriptionFancyContent;
-	// The backend's defaults left as they are: nothing is stored, the app goes
-	// on using them. Keep whatever else the backend stores on an entry that stays.
-	draft.recommendedNext = storedRecommendations(
-		values.recommendedNext,
-		draft.defaultRecommendedNext.map((item) => item.id),
-	).map((id) => draft.recommendedNext.find((item) => item.id === id) ?? { id });
+/**
+ * Writes onto a challenge what was changed in the form since it was filled
+ * (`opened`). A field left as it was is not written: the challenge may have
+ * been saved by someone else since, and the form's old value would undo that.
+ */
+export function applyValues(
+	draft: Challenge,
+	values: FormValues,
+	opened: FormValues = fromChallenge(draft),
+) {
+	const edited = (field: keyof FormValues) =>
+		!deepEqual(values[field], opened[field]);
 
-	const lengthDays = Math.max(1, Math.round(Number(values.lengthDays)) || 1);
-	if (lengthDays !== draft.lengthDays) {
-		draft.lengthDays = lengthDays;
-		for (const path of draft.paths) {
-			path.days = resizeDays(path.days, lengthDays);
+	if (edited("title")) draft.title = values.title.trim();
+	if (edited("subtitle")) draft.subtitle = values.subtitle.trim();
+	if (edited("internalTitle"))
+		draft.internalTitle = blank(values.internalTitle);
+	if (edited("categoryId")) draft.categoryId = values.categoryId;
+	if (edited("goalsIds")) draft.goalsIds = values.goalsIds;
+	if (edited("difficultyLevelsIds"))
+		draft.difficultyLevelsIds = values.difficultyLevelsIds;
+	if (edited("addedAtUtc")) draft.addedAtUtc = values.addedAtUtc;
+	if (edited("liveAtUtc")) draft.liveAtUtc = values.liveAtUtc;
+	if (edited("endsAtUtc")) draft.endsAtUtc = values.endsAtUtc;
+	if (edited("availableAtUtc")) draft.availableAtUtc = values.availableAtUtc;
+	if (edited("visibleDaysUpFront"))
+		draft.visibleDaysUpFront =
+			values.visibleDaysUpFront.trim() === ""
+				? null
+				: Number(values.visibleDaysUpFront);
+	if (edited("pro")) draft.pro = values.pro;
+	// Access ids only mean something on a paid challenge, so switching it to
+	// free here clears them. A stored free challenge that carries them (a
+	// bundle unlocks with them and has no offering) keeps them.
+	const madeFree = edited("pro") && !values.pro;
+	if (edited("unlockedBy") || madeFree)
+		draft.unlockedByEntitlementIds = values.pro ? ids(values.unlockedBy) : [];
+	if (edited("offeringId") || madeFree)
+		draft.offeringId = values.pro ? blank(values.offeringId) : null;
+	if (edited("discountedFor") || madeFree)
+		draft.discountedForEntitlementIds = values.pro
+			? ids(values.discountedFor)
+			: [];
+	if (edited("offeringDiscountedId") || madeFree)
+		draft.offeringDiscountedId = values.pro
+			? blank(values.offeringDiscountedId)
+			: null;
+	if (edited("badgeId")) draft.badgeId = values.badgeId;
+	if (edited("perfectCompletionBadgeId"))
+		draft.perfectCompletionBadgeId = values.perfectCompletionBadgeId;
+	if (edited("imageRelativePath"))
+		draft.imageRelativePath = values.imageRelativePath;
+	if (edited("descriptionFancyContent"))
+		draft.descriptionFancyContent = values.descriptionFancyContent;
+	if (edited("recommendedNext")) {
+		// The backend's defaults left as they are: nothing is stored, the app
+		// goes on using them. Keep whatever else the backend stores on an entry
+		// that stays.
+		draft.recommendedNext = storedRecommendations(
+			values.recommendedNext,
+			draft.defaultRecommendedNext.map((item) => item.id),
+		).map(
+			(id) => draft.recommendedNext.find((item) => item.id === id) ?? { id },
+		);
+	}
+
+	if (edited("lengthDays")) {
+		const lengthDays = Math.max(1, Math.round(Number(values.lengthDays)) || 1);
+		if (lengthDays !== draft.lengthDays) {
+			draft.lengthDays = lengthDays;
+			for (const path of draft.paths) {
+				path.days = resizeDays(path.days, lengthDays);
+			}
 		}
 	}
 }
@@ -171,6 +203,8 @@ export function ChallengeContentForm({ challenge }: { challenge: Challenge }) {
 	const readOnly = challenge.status === "deleted";
 	const paid = useWatch({ control, name: "pro" });
 	const dirty = formState.isDirty;
+	/** The form's values when it was filled, or last saved. */
+	const opened = () => formState.defaultValues as FormValues;
 
 	// Status actions in the page header wait while this form has unsaved input.
 	useEffect(() => {
@@ -182,7 +216,7 @@ export function ChallengeContentForm({ challenge }: { challenge: Challenge }) {
 	useEffect(() =>
 		offerCandidate(challenge.id, () => {
 			const draft = structuredClone(challenge);
-			applyValues(draft, form.getValues());
+			applyValues(draft, form.getValues(), opened());
 			return draft;
 		}),
 	);
@@ -223,7 +257,7 @@ export function ChallengeContentForm({ challenge }: { challenge: Challenge }) {
 			attempt(async () => {
 				const result = await applyChallengeChange(
 					challenge,
-					(draft) => applyValues(draft, values),
+					(draft) => applyValues(draft, values, opened()),
 					{ config, context, done: "Zapisano" },
 				);
 				// Notes and colours of days that no longer exist go with them.

@@ -255,7 +255,7 @@ describe("planner steps", () => {
 });
 
 describe("pruning stale planning", () => {
-	it("drops removed variants, days beyond the end and cards that left", () => {
+	it("drops days beyond the end and cards that left, keeps unknown variants", () => {
 		const { paths, planning } = build();
 		planning.variants.gone = blankVariantPlanning();
 		const variant = planning.variants[P];
@@ -264,7 +264,9 @@ describe("pruning stale planning", () => {
 			variant.cards["2:A"] = { note: "nie ma go tam" };
 		}
 		const pruned = prunePlanning(planning, paths);
-		expect(Object.keys(pruned.variants)).toEqual([P]);
+		// its id may only have changed: the notes are moved to the new id on read
+		expect(Object.keys(pruned.variants)).toEqual([P, "gone"]);
+		expect(pruned.variants.gone).toEqual(blankVariantPlanning());
 		expect(pruned.variants[P]?.days).toEqual({ "1": { note: "rano" } });
 		expect(Object.keys(pruned.variants[P]?.cards ?? {})).toEqual(["1:A"]);
 	});

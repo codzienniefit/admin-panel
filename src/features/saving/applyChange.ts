@@ -53,7 +53,13 @@ export async function applyChange<T extends { id: string }>(
 	const after = candidate as Record<string, unknown>;
 	const changed = [
 		...new Set([...Object.keys(before), ...Object.keys(after)]),
-	].filter((key) => key !== "id" && !deepEqual(before[key], after[key]));
+	].filter(
+		// `$…` is the collection library's bookkeeping on its rows, never data
+		(key) =>
+			key !== "id" &&
+			!key.startsWith("$") &&
+			!deepEqual(before[key], after[key]),
+	);
 	if (changed.length === 0) return { ok: true, changed: false, merged: false };
 
 	try {
@@ -79,6 +85,27 @@ export async function applyChange<T extends { id: string }>(
 		});
 	}
 	return { ok: true, changed: true, merged };
+}
+
+/**
+ * The fields a person changed in a form: those of `current` that differ from
+ * `opened`, the form's values when it was filled (or last reset from the
+ * server). An editor applies only these to the stored row, never every field
+ * it shows: a value the form still holds from before someone else's save would
+ * otherwise go out as an edit and quietly undo theirs, with a version that is
+ * no longer stale, so the backend could not catch it.
+ */
+export function editedFields<T extends object>(
+	opened: T,
+	current: T,
+): Partial<T> {
+	const before = opened as Record<string, unknown>;
+	const after = current as Record<string, unknown>;
+	return Object.fromEntries(
+		Object.keys(after)
+			.filter((key) => !deepEqual(before[key], after[key]))
+			.map((key) => [key, after[key]]),
+	) as Partial<T>;
 }
 
 /**

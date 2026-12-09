@@ -10,6 +10,7 @@ import {
 	fromMessage,
 	messagesArea,
 	messageVersion,
+	SEND_TIMEOUT_MS,
 	toMessage,
 } from "./messages";
 import {
@@ -884,6 +885,9 @@ describe("messagesArea: send", () => {
 			id: ID,
 			dryRun: false,
 		});
+		// a long send is waited for, not shown as a failure while it goes on
+		expect(backend.only("POST", PUBLISH).timeoutMs).toBe(SEND_TIMEOUT_MS);
+		expect(SEND_TIMEOUT_MS).toBeGreaterThanOrEqual(120_000);
 	});
 
 	it("cannot be tried on a test item: test-only mode refuses with no request", async () => {

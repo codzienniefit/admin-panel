@@ -119,15 +119,53 @@ export function messageEditIssues(status: MessageStatus): ApiIssue[] {
 	];
 }
 
+type SendingMarks = Partial<
+	Pick<Message, "sendingStartedAtUtc" | "deliveryStartedAtUtc">
+>;
+
+/**
+ * Why a draft must not be sent, archived or copied now: it is being sent, or
+ * a send of it stopped part-way and some people already have it. A copy sent
+ * again would reach those people a second time. Empty otherwise.
+ */
+export function sendingIssues(
+	message: Pick<Message, "status"> & SendingMarks,
+): ApiIssue[] {
+	if (message.status !== "draft") return [];
+	if (message.deliveryStartedAtUtc) {
+		return [
+			{
+				path: "status",
+				message:
+					"Wysyłka tej wiadomości została przerwana: część osób już ją dostała. Nie wysyłaj jej ani jej kopii jeszcze raz, zanim ktoś sprawdzi w backendzie, kto ją otrzymał.",
+			},
+		];
+	}
+	if (message.sendingStartedAtUtc) {
+		return [
+			{
+				path: "status",
+				message:
+					"Ta wiadomość jest właśnie wysyłana. Odśwież listę za kilka minut.",
+			},
+		];
+	}
+	return [];
+}
+
 /** Why an action cannot be carried out on this message; empty when it can. */
 export function messageActionIssues(
-	message: Pick<Message, "status"> & MessageContent,
+	message: Pick<Message, "status"> & SendingMarks & MessageContent,
 	action: MessageAction,
 	groups: TargetGroups,
 ): ApiIssue[] {
 	const refuse = (text: string): ApiIssue[] => [
 		{ path: "status", message: text },
 	];
+	if (action !== "unarchive") {
+		const sending = sendingIssues(message);
+		if (sending.length > 0) return sending;
+	}
 	if (action === "send") {
 		if (message.status === "sent") {
 			return refuse("Ta wiadomość została już wysłana");
@@ -140,8 +178,13 @@ export function messageActionIssues(
 		return messageIssues(message, groups, "send");
 	}
 	if (action === "archive") {
-		return message.status === "archived"
-			? refuse("Ta wiadomość jest już w archiwum")
+		if (message.status === "archived") {
+			return refuse("Ta wiadomość jest już w archiwum");
+		}
+		// The backend refuses it too (ALREADY_SENT): what was delivered stays
+		// on the list as it was sent.
+		return message.status === "sent"
+			? refuse("Wysłanej wiadomości nie można przenieść do archiwum")
 			: [];
 	}
 	return message.status === "archived"

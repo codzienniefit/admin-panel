@@ -453,6 +453,52 @@ describe("a save that fails", () => {
 		expect(saver.held.get()).toBeNull();
 	});
 
+	it("ends saved, without writing twice, when the lost answer was to a save that went through", async () => {
+		const { saver, sent, failures, otherAdmin, world, written, phase } =
+			setup();
+		let landed: Doc | null = null;
+		world.beforeSave = () => {
+			if (landed) return;
+			// the save is stored, then the answer is lost on the way back
+			landed = otherAdmin((row) => {
+				row.status = "deleted";
+			});
+			failures.push(networkDown());
+		};
+
+		await saver.persist(wiosna, { ...wiosna, status: "deleted" });
+
+		// the retry learns from the conflict that it is already stored
+		expect(sent).toHaveLength(2);
+		expect(written.at(-1)).toEqual(landed);
+		expect(phase()).toMatchObject({ phase: "saved", mergedWithOthers: false });
+		expect(saver.held.get()).toBeNull();
+	});
+
+	it("does not take a conflict whose other version clashes for a save that went through", async () => {
+		const { saver, sent, otherAdmin } = setup();
+		otherAdmin((row) => {
+			row.title = "Tytuł Patryka";
+		});
+
+		await expect(
+			saver.persist(wiosna, { ...wiosna, title: "Mój tytuł" }),
+		).rejects.toMatchObject({ kind: "conflict" });
+		expect(sent).toHaveLength(1);
+	});
+
+	it("is not tried again when the answer was success in a shape it did not expect", async () => {
+		const { saver, sent, failures } = setup();
+		failures.push(
+			new ApiError("server", "Nieoczekiwana odpowiedź", { unexpected: true }),
+		);
+
+		await expect(
+			saver.persist(wiosna, { ...wiosna, title: "Zapisany" }),
+		).rejects.toMatchObject({ unexpected: true });
+		expect(sent).toHaveLength(1);
+	});
+
 	it("gives up after the retries and keeps the edits", async () => {
 		const { saver, sent, failures, pauses, written, stored, phase } = setup();
 		const last = networkDown();

@@ -9,6 +9,7 @@ import {
 	messageIssues,
 	recipientsText,
 	requiredGroupValue,
+	sendingIssues,
 	type TargetGroups,
 } from "./messageRules";
 
@@ -166,9 +167,11 @@ describe("message actions", () => {
 		);
 	});
 
-	it("archives a draft or a sent message, once", () => {
+	it("archives a draft, once, and never a sent message (the backend refuses it)", () => {
 		expect(messages(ready, "archive")).toEqual([]);
-		expect(messages(sent, "archive")).toEqual([]);
+		expect(messages(sent, "archive")).toEqual([
+			"Wysłanej wiadomości nie można przenieść do archiwum",
+		]);
 		expect(messages(archivedDraft, "archive")).toHaveLength(1);
 		expect(
 			afterMessageAction(sent, "archive", "2026-12-01T00:00:00.000Z"),
@@ -177,6 +180,26 @@ describe("message actions", () => {
 			sentAtUtc: NOW,
 			archivedAtUtc: "2026-12-01T00:00:00.000Z",
 		});
+	});
+
+	it("refuses to send, archive or copy a draft that is being sent", () => {
+		const sending = { ...ready, sendingStartedAtUtc: NOW };
+		expect(messages(sending, "send")).toEqual([
+			"Ta wiadomość jest właśnie wysyłana. Odśwież listę za kilka minut.",
+		]);
+		expect(messages(sending, "archive")).toHaveLength(1);
+		expect(sendingIssues(sending)).toHaveLength(1);
+	});
+
+	it("refuses to send, archive or copy a draft whose send stopped part-way", () => {
+		const interrupted = { ...ready, deliveryStartedAtUtc: NOW };
+		expect(messages(interrupted, "send")[0]).toContain("przerwana");
+		expect(messages(interrupted, "archive")[0]).toContain("przerwana");
+		expect(sendingIssues(interrupted)[0]?.message).toContain("kopii");
+	});
+
+	it("lets a sent message be copied: its delivery is over", () => {
+		expect(sendingIssues({ ...sent, deliveryStartedAtUtc: NOW })).toEqual([]);
 	});
 
 	it("brings a message back from the archive as what it was", () => {

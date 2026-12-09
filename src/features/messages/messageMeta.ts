@@ -1,5 +1,5 @@
 import type { InternalConfig } from "@/data/schemas/config";
-import type { MessageStatus } from "@/data/schemas/message";
+import type { Message, MessageStatus } from "@/data/schemas/message";
 import type { EnumMeta } from "@/ui/enums";
 import { toneForId } from "@/ui/tones";
 
@@ -49,4 +49,24 @@ export function targetGroupMeta(
 			groupId,
 		tone: known?.tone ?? toneForId(groupId),
 	};
+}
+
+/**
+ * A draft that is not simply a draft: being sent now, or sent part-way (some
+ * people have it). Shown next to its status; null for any other message.
+ */
+export function sendingMeta(
+	message: Pick<
+		Message,
+		"status" | "sendingStartedAtUtc" | "deliveryStartedAtUtc"
+	>,
+): EnumMeta | null {
+	if (message.status !== "draft") return null;
+	if (message.deliveryStartedAtUtc) {
+		return { label: "Wysyłka przerwana", tone: "red" };
+	}
+	if (message.sendingStartedAtUtc) {
+		return { label: "Wysyłanie…", tone: "amber" };
+	}
+	return null;
 }

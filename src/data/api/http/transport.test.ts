@@ -386,6 +386,24 @@ describe("createTransport: the request", () => {
 		);
 	});
 
+	it("sends nothing when a number in the body is not one (NaN would go out as null, which clears)", async () => {
+		const wire = recorder(ok({}));
+		const transport = transportWith(wire.sender);
+		for (const bad of [Number.NaN, Number.POSITIVE_INFINITY]) {
+			await expect(
+				transport.request({
+					method: "POST",
+					path: ["manageWorkouts"],
+					body: { id: "W1", durationMinutes: bad },
+				}),
+			).rejects.toMatchObject({
+				kind: "validation",
+				issues: [{ path: "durationMinutes" }],
+			});
+		}
+		expect(wire.seen).toEqual([]);
+	});
+
 	it("sends a body as JSON", async () => {
 		const wire = recorder(ok({}));
 		const body = { id: null, title: "Żółw", paths: [{ levelId: "x" }] };

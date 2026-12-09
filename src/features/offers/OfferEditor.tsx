@@ -23,7 +23,11 @@ import {
 	offerIssues,
 	offerState,
 } from "@/domain/offerRules";
-import { applyChange, previewChange } from "@/features/saving/applyChange";
+import {
+	applyChange,
+	editedFields,
+	previewChange,
+} from "@/features/saving/applyChange";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
 import { useJsonPreview } from "@/features/saving/JsonPreview";
 import { useUnsavedGuard } from "@/features/saving/useUnsavedGuard";
@@ -243,6 +247,10 @@ function OfferForm({
 	const missing =
 		offer && !offer.active ? offerActivationIssues(offer, { others, now }) : [];
 
+	/** Only what was typed since the form was filled; see `editedFields`. */
+	const edits = (fields: EditedFields) =>
+		editedFields(toFields(form.formState.defaultValues as FormValues), fields);
+
 	const show = (heading: string, issues: readonly ApiIssue[]) => {
 		const elsewhere = placeIssues(form, FIELDS, onForm(issues));
 		setProblems(
@@ -307,7 +315,7 @@ function OfferForm({
 		const applied = await whileBusy(setBusy, () =>
 			attempt(() =>
 				applyChange(offerTarget, offer, (draft) => {
-					Object.assign(draft, fields);
+					Object.assign(draft, edits(fields));
 				}),
 			),
 		);
@@ -406,7 +414,7 @@ function OfferForm({
 		const fields = toFields(form.getValues());
 		return offer
 			? previewChange(offerTarget, offer, (draft) => {
-					Object.assign(draft, fields);
+					Object.assign(draft, edits(fields));
 				})
 			: { before: undefined, after: { ...base, ...fields } };
 	});

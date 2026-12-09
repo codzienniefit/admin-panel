@@ -1,8 +1,19 @@
 import { queryCollectionOptions } from "@tanstack/query-db-collection";
 import { createCollection, type PendingMutation } from "@tanstack/react-db";
+import { ApiError, isApiError } from "@/data/api/errors";
 import type { SaveOptions } from "@/data/api/types";
 import { queryClient } from "./queryClient";
 import { createSaver, type Versioned } from "./saver";
+
+export const CREATE_UNKNOWN =
+	"Nie wiadomo, czy się zapisało: odpowiedź nie dotarła. Lista jest wczytywana ponownie; sprawdź, czy nowa pozycja już na niej jest, zanim spróbujesz jeszcze raz, żeby nie powstała druga.";
+
+/** A failure after which a write may or may not have been stored. */
+export function outcomeUnknown(error: unknown): boolean {
+	return (
+		!isApiError(error) || error.kind === "network" || error.kind === "server"
+	);
+}
 
 interface VersionedCollectionConfig<T extends Versioned> {
 	/** Collection id and query key. */
@@ -68,11 +79,37 @@ export function createVersionedCollection<T extends Versioned>(
 		return saved;
 	}
 
+	/**
+	 * Sends a create and adds what the server made. A create names no id the
+	 * backend could recognise a second time, so when its answer is lost (no
+	 * answer in time, a gateway error, a failure after the row was written)
+	 * the item may exist anyway, and "try again" could make a second one. The
+	 * list is read again and the person is asked to look at it first.
+	 */
+	async function create(send: () => Promise<T>): Promise<T> {
+		let saved: T;
+		try {
+			saved = await send();
+		} catch (error) {
+			if (!outcomeUnknown(error)) throw error;
+			void collection.utils.refetch();
+			throw new ApiError(
+				isApiError(error) ? error.kind : "network",
+				`${CREATE_UNKNOWN}${isApiError(error) && error.details ? ` (${error.details})` : ""}`,
+				isApiError(error)
+					? { status: error.status, details: error.details }
+					: {},
+			);
+		}
+		return addCreated(saved);
+	}
+
 	return {
 		collection,
 		saver,
 		persistMutations,
 		addCreated,
+		create,
 		/** What applyChange (features/saving) needs to change a row. */
 		target: {
 			get: (id: string) => collection.get(id),

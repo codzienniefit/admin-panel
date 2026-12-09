@@ -101,6 +101,33 @@ describe("workout rules", () => {
 		expect(paths({ ...complete, badgeId: "n_1" })).toEqual([]);
 	});
 
+	it("lets a draft, a delete and a take-down keep ids the configuration no longer has", () => {
+		const retired = {
+			...complete,
+			trainingTypeIds: ["boks"],
+			equipmentIds: ["rower"],
+			levelId: "ekspert",
+			badgeId: "nie-ma",
+		};
+		// the backend only warns about them on a draft, and holds a delete and
+		// a take-down to nothing the workout already shows
+		expect(paths({ ...retired, status: "draft" })).toEqual([]);
+		expect(paths({ ...retired, status: "deleted" })).toEqual([]);
+		expect(
+			workoutIssues({ ...retired, status: "hidden" }, config, {
+				badgeIds: new Set(["n_1"]),
+				statusChangeFrom: "published",
+			}),
+		).toEqual([]);
+		// publishing them is still refused
+		expect(paths({ ...retired, status: "published" })).toEqual([
+			"trainingTypeIds",
+			"equipmentIds",
+			"levelId",
+			"badgeId",
+		]);
+	});
+
 	it("will not publish a description the app cannot show, but lets a draft keep it", () => {
 		const broken = {
 			...complete,

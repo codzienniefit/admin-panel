@@ -28,7 +28,11 @@ import {
 import { useConfig } from "@/features/config/useConfig";
 import { ContentField } from "@/features/content/ContentField";
 import { MediaField } from "@/features/media/MediaField";
-import { applyChange, previewChange } from "@/features/saving/applyChange";
+import {
+	applyChange,
+	editedFields,
+	previewChange,
+} from "@/features/saving/applyChange";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
 import { useJsonPreview } from "@/features/saving/JsonPreview";
 import { useUnsavedGuard } from "@/features/saving/useUnsavedGuard";
@@ -244,7 +248,13 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 	const assignableBadges = (badges ?? []).filter(
 		(badge) => badge.type === "normal" && !badge.isHidden,
 	);
-	const badgeIds = new Set(assignableBadges.map((badge) => badge.id));
+	// Offered: visible ones. Accepted, as by the backend: a hidden one too, so
+	// that a workout that has one can still be saved as it is.
+	const badgeIds = new Set(
+		(badges ?? [])
+			.filter((badge) => badge.type === "normal")
+			.map((badge) => badge.id),
+	);
 	// Not the config's `duration`: that is the range of the app's filter, and
 	// a real workout can be shorter or longer.
 	const minMinutes = DURATION_MIN;
@@ -252,6 +262,9 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 
 	const showIssues = (issues: readonly ApiIssue[]) =>
 		setProblems(placeIssues(form, FIELDS, issues));
+	/** Only what was typed since the form was filled; see `editedFields`. */
+	const edits = (values: FormValues) =>
+		editedFields(normalise(form.formState.defaultValues as FormValues), values);
 
 	/** Saves the form's fields together with a status. */
 	const save = async (nextStatus: ContentStatus) => {
@@ -300,7 +313,7 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 					workoutTarget,
 					workout,
 					(draft) => {
-						Object.assign(draft, values, { status: nextStatus });
+						Object.assign(draft, edits(values), { status: nextStatus });
 					},
 					{ issuesOf: rules },
 				),
@@ -355,7 +368,7 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 		const values = normalise(form.getValues());
 		return workout
 			? previewChange(workoutTarget, workout, (draft) => {
-					Object.assign(draft, values);
+					Object.assign(draft, edits(values));
 				})
 			: { before: undefined, after: { ...base, ...values } };
 	});

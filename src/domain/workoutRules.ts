@@ -89,36 +89,48 @@ export function workoutIssues(
 		add("videoUrl", "Link musi zaczynać się od https://");
 	}
 
-	const known = (list: ReadonlyArray<{ id: string }>) =>
-		new Set(list.map((item) => item.id));
-	const unknownTypes = workout.trainingTypeIds.filter(
-		(id) => !known(config.trainingTypes).has(id),
-	);
-	if (unknownTypes.length) {
-		add("trainingTypeIds", `Nieznany typ treningu: ${unknownTypes.join(", ")}`);
-	}
-	const unknownEquipment = workout.equipmentIds.filter(
-		(id) => !known(config.equipmentTypes).has(id),
-	);
-	if (unknownEquipment.length) {
-		add("equipmentIds", `Nieznany sprzęt: ${unknownEquipment.join(", ")}`);
-	}
-	if (workout.levelId && !known(config.trainingLevels).has(workout.levelId)) {
-		add("levelId", `Nieznany poziom: ${workout.levelId}`);
-	}
-	if (
-		workout.badgeId &&
-		context.badgeIds &&
-		!context.badgeIds.has(workout.badgeId)
-	) {
-		add(
-			"badgeId",
-			"Ta odznaka nie istnieje albo nie jest typu „Trening/Wyzwanie”",
-		);
-	}
-
-	// A draft may be incomplete, a film or a recording included.
+	// A draft may be incomplete, a film or a recording included, and may name
+	// ids the configuration no longer has (the backend only warns). So may a
+	// workout on its way to the bin.
 	if (workout.status === "draft" || workout.status === "deleted") return issues;
+
+	// Taking a published workout down waits for nothing it already shows: the
+	// backend holds it only to what makes it storable.
+	const takingDown =
+		workout.status === "hidden" && context.statusChangeFrom === "published";
+
+	if (!takingDown) {
+		const known = (list: ReadonlyArray<{ id: string }>) =>
+			new Set(list.map((item) => item.id));
+		const unknownTypes = workout.trainingTypeIds.filter(
+			(id) => !known(config.trainingTypes).has(id),
+		);
+		if (unknownTypes.length) {
+			add(
+				"trainingTypeIds",
+				`Nieznany typ treningu: ${unknownTypes.join(", ")}`,
+			);
+		}
+		const unknownEquipment = workout.equipmentIds.filter(
+			(id) => !known(config.equipmentTypes).has(id),
+		);
+		if (unknownEquipment.length) {
+			add("equipmentIds", `Nieznany sprzęt: ${unknownEquipment.join(", ")}`);
+		}
+		if (workout.levelId && !known(config.trainingLevels).has(workout.levelId)) {
+			add("levelId", `Nieznany poziom: ${workout.levelId}`);
+		}
+		if (
+			workout.badgeId &&
+			context.badgeIds &&
+			!context.badgeIds.has(workout.badgeId)
+		) {
+			add(
+				"badgeId",
+				"Ta odznaka nie istnieje albo nie jest typu „Trening/Wyzwanie”",
+			);
+		}
+	}
 
 	// Complete content, required from "hidden" up.
 	if (title && title.length < TITLE_MIN) {
@@ -153,8 +165,6 @@ export function workoutIssues(
 	// spaces is neither.
 	const hasVideo = (workout.videoUrl ?? "").trim() !== "";
 	const hasAudio = (workout.audioRelativePath ?? "").trim() !== "";
-	const takingDown =
-		workout.status === "hidden" && context.statusChangeFrom === "published";
 	if (!hasVideo && !hasAudio && !takingDown) {
 		add("videoUrl", MEDIA_REQUIRED);
 	}

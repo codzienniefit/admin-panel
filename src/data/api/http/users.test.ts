@@ -1141,6 +1141,29 @@ describe("usersArea: grantBadge and revokeBadge", () => {
 		grantId: "g-1",
 	};
 
+	it("does not call a grant refused when only reading the list again failed", async () => {
+		const backend = fakeBackend()
+			.on("POST", GRANT, json({ result: `Granted badge s_4 to user ${UID}` }))
+			.on("GET", BADGES, { status: 503, text: "Service Unavailable" })
+			.on("GET", GRANTS, json([]));
+		const api = usersArea(backend.transport, WRITABLE);
+
+		// the grant is stored: the screen says so and reads the list again later
+		expect(await api.grantBadge(UID, "s_4")).toBeNull();
+		expect(backend.all("POST", GRANT)).toHaveLength(1);
+	});
+
+	it("does not call a revoke refused when only reading the list again failed", async () => {
+		const backend = fakeBackend()
+			.on("POST", REVOKE, json({ result: "Revoked" }))
+			.on("GET", BADGES, { status: 503, text: "Service Unavailable" })
+			.on("GET", GRANTS, json([]));
+		const api = usersArea(backend.transport, WRITABLE);
+
+		expect(await api.revokeBadge(UID, held)).toBeNull();
+		expect(backend.all("POST", REVOKE)).toHaveLength(1);
+	});
+
 	it("grants a badge, then reads the person's badges", async () => {
 		const backend = fakeBackend()
 			.on("POST", GRANT, json({ result: `Granted badge s_4 to user ${UID}` }))

@@ -2,7 +2,12 @@ import { useLiveQuery } from "@tanstack/react-db";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { type ApiIssue, failureText, isApiError } from "@/data/api/errors";
+import {
+	type ApiIssue,
+	errorMessage,
+	failureText,
+	isApiError,
+} from "@/data/api/errors";
 import {
 	badgeSaver,
 	badgesCollection,
@@ -24,7 +29,11 @@ import {
 import { formatDateTime } from "@/domain/dates";
 import { useConfig } from "@/features/config/useConfig";
 import { MediaField } from "@/features/media/MediaField";
-import { applyChange, previewChange } from "@/features/saving/applyChange";
+import {
+	applyChange,
+	editedFields,
+	previewChange,
+} from "@/features/saving/applyChange";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
 import { useJsonPreview } from "@/features/saving/JsonPreview";
 import { useUnsavedGuard } from "@/features/saving/useUnsavedGuard";
@@ -238,6 +247,10 @@ function BadgeForm({
 	const typeMeta = badgeTypeMeta(type, badgeTypes);
 	const savedToken = badge && isEventBadge(badge) ? badge.claimToken : null;
 
+	/** Only what was typed since the form was filled; see `editedFields`. */
+	const edits = (fields: ReturnType<typeof toFields>) =>
+		editedFields(toFields(form.formState.defaultValues as FormValues), fields);
+
 	const show = (title: string, issues: readonly ApiIssue[]) => {
 		const elsewhere = placeIssues(form, FIELDS, issues);
 		setProblems(elsewhere.length > 0 ? { title, issues: elsewhere } : null);
@@ -298,7 +311,9 @@ function BadgeForm({
 						? error.issues
 						: [
 								generalIssue(
-									failureText(
+									// the error's own text: after a lost answer it says to
+									// look at the list first
+									errorMessage(
 										error,
 										"Nie udało się zapisać. Spróbuj ponownie za chwilę.",
 									),
@@ -318,7 +333,7 @@ function BadgeForm({
 		const applied = await whileBusy(setBusy, () =>
 			attempt(() =>
 				applyChange(badgeTarget, badge, (draft) => {
-					Object.assign(draft, fields);
+					Object.assign(draft, edits(fields));
 				}),
 			),
 		);
@@ -409,7 +424,7 @@ function BadgeForm({
 		const fields = toFields(form.getValues());
 		return badge
 			? previewChange(badgeTarget, badge, (draft) => {
-					Object.assign(draft, fields);
+					Object.assign(draft, edits(fields));
 				})
 			: { before: undefined, after: { ...base, ...fields } };
 	});

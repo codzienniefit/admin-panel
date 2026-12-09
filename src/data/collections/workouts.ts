@@ -15,7 +15,7 @@ export const workoutSaver = workouts.saver;
 export const workoutTarget = workouts.target;
 
 export async function createWorkout(input: NewWorkout): Promise<Workout> {
-	return workouts.addCreated(await api.workouts.create(input));
+	return workouts.create(() => api.workouts.create(input));
 }
 
 if (import.meta.hot) {

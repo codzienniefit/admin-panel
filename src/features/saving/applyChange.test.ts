@@ -6,6 +6,7 @@ import {
 	asSent,
 	type ChangeResult,
 	type ChangeTarget,
+	editedFields,
 	previewChange,
 	saveOrToast,
 	settleChange,
@@ -359,5 +360,52 @@ describe("asSent", () => {
 		expect(
 			asSent({ id: "1", $key: "1", price: "$5", nested: { $ref: "kept" } }),
 		).toEqual({ id: "1", price: "$5", nested: { $ref: "kept" } });
+	});
+});
+
+describe("editedFields", () => {
+	it("is only what differs from the values the form was filled with", () => {
+		const opened = { title: "Joga", tags: ["a"], minutes: 20 };
+		expect(
+			editedFields(opened, { title: "Joga rano", tags: ["a"], minutes: 20 }),
+		).toEqual({ title: "Joga rano" });
+		expect(editedFields(opened, { ...opened, tags: ["a", "b"] })).toEqual({
+			tags: ["a", "b"],
+		});
+		expect(editedFields(opened, { ...opened })).toEqual({});
+	});
+
+	it("keeps a change someone else saved while the form was open", async () => {
+		const opened: Row = { id: "W1", title: "Joga", tags: ["a"] };
+		// another person changed the tags since the form was filled
+		const { api, writes, read } = target({ ...opened, tags: ["a", "b"] });
+		// the form still shows the old tags; only the title was typed
+		const values = { title: "Joga rano", tags: ["a"] };
+
+		// the change is laid on the row as it is now, as the editors do
+		await applyChange(api, read(), (draft) => {
+			Object.assign(
+				draft,
+				editedFields({ title: "Joga", tags: ["a"] }, values),
+			);
+		});
+
+		expect(writes).toEqual([{ title: "Joga rano" }]);
+		expect(read()).toMatchObject({ title: "Joga rano", tags: ["a", "b"] });
+	});
+});
+
+describe("applyChange and the collection's own fields", () => {
+	it("never writes the library's `$` bookkeeping as data", async () => {
+		const plain: Row = { id: "W1", title: "Joga", tags: [] };
+		const live = { ...plain, $hasPendingWrites: true } as Row;
+		const { api, writes } = target(plain);
+		const withMarks: ChangeTarget<Row> = { ...api, get: () => live };
+
+		await applyChange(withMarks, plain, (draft) => {
+			draft.title = "Joga rano";
+		});
+
+		expect(writes).toEqual([{ title: "Joga rano" }]);
 	});
 });

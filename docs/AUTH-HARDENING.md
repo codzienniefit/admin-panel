@@ -22,8 +22,8 @@ real Firebase, Google, Azure host or each other's deployed copy. Nothing is depl
 | 4, 6 (2-Step Verification, accounts with a second factor) | For people to do |
 | 7–9 (session) | Built. Sign-out records the time per admin (table `PanelSignOuts`) and every panel session that began before it is refused; the person stays signed in to the mobile app (the owner's decision, 2026-11-16) |
 | 10–13 (cookies, Google's token) | Built. The cookie key also seals the ten-minute note that shows a refused person their own user id; it protects no session |
-| 14–16, 19 (host, request checks, table of calls, return address) | Built. `OPEN_FOR_WRITING` in `worker/proxy.ts` holds only `cache` (clearing the app's CDN cache, which changes no data); every area that writes data is closed |
-| 17 (limits per admin) | **Not built.** Needed before `sendMessage` and `users` are opened for writing |
+| 14–16, 19 (host, request checks, table of calls, return address) | Built. `OPEN_FOR_WRITING` in `worker/proxy.ts` holds every area since 2026-12-09 (until then only `cache`) |
+| 17 (limits per admin) | **Not built.** Was to come before `sendMessage` and `users` were opened; both opened on 2026-12-09 without it (Michał's decision) |
 | 18 (second step for "send to all" and "change e-mail") | **Not built**, same condition. Sending has a dry run and cannot run twice at once; nobody is notified |
 | 20–22, 24, 25 (proxy, files, no master key, signature, backend as authority) | Built. The signature also covers the body |
 | 23 (account record cut down) | Built in the backend: the panel's route returns a small typed record |

@@ -28,6 +28,7 @@ import {
 	navigation,
 	ORIGIN,
 	PASS_COOKIE,
+	readOnlyWhileEachTest,
 	rememberingFileBase,
 	SESSION_COOKIE,
 	SESSION_S,
@@ -48,10 +49,8 @@ const PUBLIC = ROUTES.filter((route) => route.to === "public");
 const WRITES = ROUTES.filter((route) => route.writes);
 /** The areas open in the code, as shipped; tests that open more put these back. */
 const OPEN_AS_SHIPPED: readonly WriteArea[] = [...OPEN_FOR_WRITING];
-/** Write rows whose area is closed in the code as shipped. */
-const CLOSED_WRITES = WRITES.filter(
-	(route) => route.writes && !OPEN_AS_SHIPPED.includes(route.writes),
-);
+/** Write rows that change data: the ones closed while Produkcja is read-only (all but the cache purge). */
+const CLOSED_WRITES = WRITES.filter((route) => route.writes !== "cache");
 
 const DATA_POLICY = "default-src 'none'; frame-ancestors 'none'";
 
@@ -150,14 +149,15 @@ describe("the table of allowed calls", () => {
 		]);
 	});
 
-	// Opening an area for writing is a commit of its own; this test changes
-	// in that commit. Clearing the app's CDN cache changes no data, so it is
-	// the one area open while Produkcja is otherwise read-only.
-	it("has only the cache open for writing", () => {
-		expect([...OPEN_FOR_WRITING]).toEqual(["cache"]);
+	// Opening or closing an area for writing is a commit of its own; this test
+	// changes in that commit. Every area is open since 2026-12-09; the page's
+	// PRODUCTION_CAPABILITIES says the same (capabilities.test.ts).
+	it("has every area open for writing", () => {
+		const areas = new Set(WRITES.map((route) => route.writes));
+		expect([...OPEN_FOR_WRITING].toSorted()).toEqual([...areas].toSorted());
 	});
 
-	it("opens no row but the cache purge, and that one has its own area", () => {
+	it("leaves only the cache purge open when read-only, and that one has its own area", () => {
 		expect(
 			WRITES.filter((route) => !CLOSED_WRITES.includes(route)).map(
 				(route) => `${route.method} ${route.path} (${route.writes})`,
@@ -1130,6 +1130,8 @@ describe("a call that is not in the table", () => {
 // ─── Writing ────────────────────────────────────────────────────────────────
 
 describe("a write while its area is closed", () => {
+	readOnlyWhileEachTest();
+
 	it("is refused with READ_ONLY and reaches nothing, for every write row of a closed area", async () => {
 		const { world, cookies } = await withAdmin();
 		expect(CLOSED_WRITES.length).toBe(WRITES.length - 1);

@@ -1,6 +1,6 @@
 import {
 	type Capabilities,
-	PRODUCTION_CAPABILITIES,
+	READ_ONLY_CAPABILITIES,
 	type WriteArea,
 	type WriteMode,
 } from "@/data/api/capabilities";
@@ -174,7 +174,7 @@ export interface CapabilityChange
  * so the tests of how the client then behaves are kept, built on this.
  */
 export const SWITCHED_OFF: Capabilities = {
-	writes: { ...PRODUCTION_CAPABILITIES.writes },
+	writes: { ...READ_ONLY_CAPABILITIES.writes },
 	etag: false,
 	status: false,
 	planning: false,
@@ -192,13 +192,13 @@ export function capabilities(change: CapabilityChange = {}): Capabilities {
 	};
 }
 
-/** Produkcja as it is configured today (every feature, no write), with a few lines changed. */
+/** Produkcja with every feature and no write (READ_ONLY_CAPABILITIES), with a few lines changed. */
 export function production(change: CapabilityChange = {}): Capabilities {
 	const { writes, ...rest } = change;
 	return {
-		...PRODUCTION_CAPABILITIES,
+		...READ_ONLY_CAPABILITIES,
 		...rest,
-		writes: { ...PRODUCTION_CAPABILITIES.writes, ...writes },
+		writes: { ...READ_ONLY_CAPABILITIES.writes, ...writes },
 	};
 }
 

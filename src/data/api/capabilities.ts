@@ -110,24 +110,33 @@ export const ALL_CAPABILITIES: Capabilities = {
 };
 
 /**
- * Produkcja today: everything can be read, no data can be written
- * (roadmap slice L2). To open a section, change its line to "test-only"
- * first, and to "on" only when Michał says the section is accepted. The
- * Worker keeps its own list (`OPEN_FOR_WRITING` in worker/proxy.ts): a
- * section is open only when both say so. The one area on is `cache`:
- * clearing the app's CDN cache changes no data.
- *
- * The five features are what the backend has had since 2026-11-13. Each can
- * go back to false on its own: the client then talks to the backend the way
- * it did before, for that feature only.
+ * Produkcja with no data written: everything can be read, and the one area
+ * on is `cache` (clearing the app's CDN cache changes no data). The way back
+ * when writing has to stop: set PRODUCTION_CAPABILITIES' writes to these,
+ * and the Worker's `OPEN_FOR_WRITING` to `cache` alone, in one commit.
  */
-export const PRODUCTION_CAPABILITIES: Capabilities = {
+export const READ_ONLY_CAPABILITIES: Capabilities = {
 	writes: { ...every("off"), cache: "on" },
 	etag: true,
 	status: true,
 	planning: true,
 	badgeDelete: true,
 	messageUnarchive: true,
+};
+
+/**
+ * Produkcja: every section open (Michał, 2026-12-09). The Worker keeps its
+ * own list (`OPEN_FOR_WRITING` in worker/proxy.ts): a section is open only
+ * when both say so, so closing one is changing its line here to "off" or
+ * "test-only" and taking it out there.
+ *
+ * The five features are what the backend has had since 2026-11-13. Each can
+ * go back to false on its own: the client then talks to the backend the way
+ * it did before, for that feature only.
+ */
+export const PRODUCTION_CAPABILITIES: Capabilities = {
+	...READ_ONLY_CAPABILITIES,
+	writes: every("on"),
 };
 
 export function capabilitiesFor(environment: Environment): Capabilities {

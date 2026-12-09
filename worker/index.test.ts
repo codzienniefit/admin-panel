@@ -213,7 +213,8 @@ describe("a host that is not PANEL_ORIGIN", () => {
 			"GET /api/internalConfig": 200,
 			// A file needs a session cookie to be there, not to be good.
 			"GET /api/files": 200,
-			"POST /api/manageChallenges": 403,
+			// Open for writing, and signed out like the two reads above.
+			"POST /api/manageChallenges": 401,
 			"GET /api/anything": 404,
 		});
 	});

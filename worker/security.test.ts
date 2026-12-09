@@ -27,6 +27,7 @@ import {
 	navigation,
 	ORIGIN,
 	REFUSED_COOKIE,
+	readOnlyWhileEachTest,
 	refreshTokenOf,
 	SECOND_ADMIN,
 	SESSION_COOKIE,
@@ -70,6 +71,7 @@ async function sealedWithTheRealKey(
 // ─── (a) Finding 1 ──────────────────────────────────────────────────────────
 
 describe("attack (a): a script in an admin's tab writes, although the page is read-only", () => {
+	readOnlyWhileEachTest();
 	// The script has everything the page has: the admin's session cookie
 	// goes along by itself, and it can set the panel's header.
 	it("nothing it sends is forwarded: every write to data is refused by the Worker", async () => {
@@ -887,6 +889,7 @@ describe("other things someone might try", () => {
 // ─── The log ────────────────────────────────────────────────────────────────
 
 describe("the log", () => {
+	readOnlyWhileEachTest();
 	it("has a line for each refusal that names its reason", async () => {
 		const world = makeWorld();
 		const cookies = await signedIn(world);

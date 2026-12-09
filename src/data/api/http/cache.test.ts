@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	ALL_CAPABILITIES,
-	PRODUCTION_CAPABILITIES,
+	READ_ONLY_CAPABILITIES,
 } from "@/data/api/capabilities";
 import { cacheArea } from "./cache";
 import {
@@ -18,7 +18,7 @@ import {
 
 const PURGE = "manageCache/purge";
 
-const area = (backend: FakeBackend, caps = PRODUCTION_CAPABILITIES) =>
+const area = (backend: FakeBackend, caps = READ_ONLY_CAPABILITIES) =>
 	cacheArea(backend.transport, caps);
 
 const refusal = (status: number, errorCode: string, error: string) => ({

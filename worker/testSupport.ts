@@ -1,6 +1,8 @@
+import { afterEach, beforeEach } from "vitest";
 import type { Deps, LogEntry, PanelEnv } from "./env";
 import { PANEL_HEADER } from "./http";
 import { handle } from "./index";
+import { OPEN_FOR_WRITING, type WriteArea } from "./proxy";
 
 // What the Worker's tests share: a made-up world. Every outbound request goes
 // to a fake `fetch` that records it and answers as Google, Firebase, the
@@ -1082,4 +1084,23 @@ export function rememberingFileBase(): NonNullable<Deps["fileBase"]> {
 			base = null;
 		},
 	};
+}
+
+/**
+ * For the tests of the brake: while each test of the calling describe runs,
+ * only the cache is open for writing, as Produkcja was until 2026-12-09 and
+ * is again the moment OPEN_FOR_WRITING is cut back to it. (The set is a
+ * ReadonlySet in type only.) Put back as shipped after each test.
+ */
+export function readOnlyWhileEachTest(): void {
+	const open = OPEN_FOR_WRITING as Set<WriteArea>;
+	const shipped = [...OPEN_FOR_WRITING];
+	beforeEach(() => {
+		open.clear();
+		open.add("cache");
+	});
+	afterEach(() => {
+		open.clear();
+		for (const area of shipped) open.add(area);
+	});
 }

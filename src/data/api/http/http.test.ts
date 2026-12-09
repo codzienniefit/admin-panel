@@ -3,7 +3,7 @@ import {
 	ALL_CAPABILITIES,
 	type Capabilities,
 	isReadOnly,
-	PRODUCTION_CAPABILITIES,
+	READ_ONLY_CAPABILITIES,
 } from "@/data/api/capabilities";
 import type { ApiClient } from "@/data/api/types";
 import { blankBadge } from "@/data/schemas/badge";
@@ -102,7 +102,7 @@ function readableBackend(): FakeBackend {
 
 describe("createHttpApi", () => {
 	it("has every section of the ApiClient", () => {
-		const client = api(fakeBackend(), PRODUCTION_CAPABILITIES);
+		const client = api(fakeBackend(), READ_ONLY_CAPABILITIES);
 		expect(Object.keys(client).toSorted()).toEqual([
 			"badges",
 			"cache",
@@ -136,13 +136,13 @@ describe("createHttpApi", () => {
 });
 
 describe("Produkcja today: everything can be read", () => {
-	it("is what PRODUCTION_CAPABILITIES describes", () => {
-		expect(isReadOnly(PRODUCTION_CAPABILITIES)).toBe(true);
+	it("is what READ_ONLY_CAPABILITIES describes", () => {
+		expect(isReadOnly(READ_ONLY_CAPABILITIES)).toBe(true);
 	});
 
 	it("reads every section, each from its own endpoint", async () => {
 		const backend = readableBackend();
-		const client = api(backend, PRODUCTION_CAPABILITIES);
+		const client = api(backend, READ_ONLY_CAPABILITIES);
 
 		expect((await client.challenges.list()).map((item) => item.id)).toEqual([
 			"C1",
@@ -213,7 +213,7 @@ describe("Produkcja today: everything can be read", () => {
 					errorCode: "PANEL_DOC_NOT_FOUND",
 				},
 			});
-		const client = api(backend, PRODUCTION_CAPABILITIES);
+		const client = api(backend, READ_ONLY_CAPABILITIES);
 
 		expect(
 			(await client.planning.list()).map((item) => [item.id, item.note]),
@@ -232,7 +232,7 @@ describe("Produkcja today: everything can be read", () => {
 
 	it("asks for the bin as well, where the panel shows it", async () => {
 		const backend = readableBackend();
-		const client = api(backend, PRODUCTION_CAPABILITIES);
+		const client = api(backend, READ_ONLY_CAPABILITIES);
 		await client.challenges.list();
 		await client.workouts.list();
 		expect(backend.only("GET", "manageChallenges").query).toEqual({
@@ -261,10 +261,10 @@ describe("Produkcja today: everything can be read", () => {
 	it("links a file through the panel's own address", () => {
 		const backend = fakeBackend();
 		expect(
-			api(backend, PRODUCTION_CAPABILITIES).media.urlFor("workouts/a.webp"),
+			api(backend, READ_ONLY_CAPABILITIES).media.urlFor("workouts/a.webp"),
 		).toBe("/api/files?path=workouts%2Fa.webp");
 		expect(
-			api(backend, PRODUCTION_CAPABILITIES).media.publicUrlFor(
+			api(backend, READ_ONLY_CAPABILITIES).media.publicUrlFor(
 				"workouts/a b.webp",
 			),
 		).toBe(
@@ -407,7 +407,7 @@ describe("Produkcja today: nothing can be written", () => {
 		"%s is refused without a single request",
 		async (_call, run) => {
 			const backend = fakeBackend();
-			const error = await failure(run(api(backend, PRODUCTION_CAPABILITIES)));
+			const error = await failure(run(api(backend, READ_ONLY_CAPABILITIES)));
 			// A refusal the screen shows next to the form, not a failure to retry.
 			expect(error.kind).toBe("validation");
 			expect(error.message).toContain("Produkcja");
@@ -423,7 +423,7 @@ describe("Produkcja today: nothing can be written", () => {
 			"manageCache/purge",
 			json({ purgedAtUtc: "2026-11-16T10:00:00.000Z" }),
 		);
-		const client = api(backend, PRODUCTION_CAPABILITIES);
+		const client = api(backend, READ_ONLY_CAPABILITIES);
 		expect(await client.cache.purge()).toEqual({
 			purgedAtUtc: "2026-11-16T10:00:00.000Z",
 		});
@@ -452,7 +452,7 @@ describe("Produkcja today: nothing can be written", () => {
 			"offers.list",
 			"offers.choices",
 		]);
-		const client = api(fakeBackend(), PRODUCTION_CAPABILITIES);
+		const client = api(fakeBackend(), READ_ONLY_CAPABILITIES);
 		const all = Object.entries(client).flatMap(([area, calls]) =>
 			Object.keys(calls).map((call) => `${area}.${call}`),
 		);
@@ -501,7 +501,7 @@ describe("the challenge list is shared with the planning list", () => {
 
 	it("loads the challenges once, and the documents once, in Produkcja as it is", async () => {
 		const backend = readableBackend().on("GET", PLANNING, json([]));
-		const client = api(backend, PRODUCTION_CAPABILITIES);
+		const client = api(backend, READ_ONLY_CAPABILITIES);
 
 		const [challenges, planning] = await Promise.all([
 			client.challenges.list(),
@@ -693,7 +693,7 @@ describe("the whole client on the backend as built", () => {
 					}),
 				]),
 			);
-		const client = api(backend, PRODUCTION_CAPABILITIES);
+		const client = api(backend, READ_ONLY_CAPABILITIES);
 
 		const [challenges, planning] = await Promise.all([
 			client.challenges.list(),
@@ -735,7 +735,7 @@ describe("the whole client on the backend as built", () => {
 					}),
 				]),
 			);
-		const client = api(backend, PRODUCTION_CAPABILITIES);
+		const client = api(backend, READ_ONLY_CAPABILITIES);
 		const challenges = await client.challenges.list();
 		const planning = await client.planning.list();
 		expect(challenges[0]?.paths[0]?.pathId).toBe("level-beginner");

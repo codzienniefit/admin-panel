@@ -44,7 +44,7 @@ One file decides what Produkcja may do: `PRODUCTION_CAPABILITIES` in
 
 | Line | Today | Meaning |
 |---|---|---|
-| `writes.<section>` | **all `off`** except `cache` | `off`: read-only. `test-only`: only items marked `[TEST]` can be created or changed. `on`: normal |
+| `writes.<section>` | **all `on`** (since 2026-12-09) | `off`: read-only. `test-only`: only items marked `[TEST]` can be created or changed. `on`: normal |
 
 The sections: `workouts`, `challenges`, `badges`, `messages`, `media`, `sendMessage`,
 `promotedChallenge`, `users`, `userBadges`, `offers` (new on 2026-11-16, special offers; no
@@ -52,9 +52,9 @@ test form: an offer has no comment to carry `[TEST]`, so it is `off` or `on`), a
 2026-11-13) `planning`: planning
 documents and the planner's settings. Until then the `planning` feature switch was also the
 leave to save; with the store there and writes still closed, that had to become two lines.
-`cache` (new on 2026-11-16, clearing the app's CDN cache) is `on`: it changes no data, so it is
-open while everything else is read-only, here and in the Worker's `OPEN_FOR_WRITING`, and
-`isReadOnly` (the read-only bar) does not count it.
+`cache` (new on 2026-11-16, clearing the app's CDN cache) changes no data, so it stays open in
+the read-only set (`READ_ONLY_CAPABILITIES`) too, and `isReadOnly` (the read-only bar) does not
+count it.
 
 **What the backend can do.** These decide how the client talks to it, also when it only reads.
 
@@ -66,12 +66,14 @@ open while everything else is read-only, here and in the Worker's `OPEN_FOR_WRIT
 | `badgeDelete` | **on** | `DELETE manageBadges/{id}` | Refused by the panel |
 | `messageUnarchive` | **on** | `POST manageMessageDrafts/unarchive` | Refused by the panel |
 
-**Today Produkcja is read-only.** Every save is refused before any request is made, with a
-message that says so, and a bar under the top bar says it on every screen. The features above
-change what is read (versions, statuses, the bin, planning documents) and nothing else.
+**Since 2026-12-09 every section of Produkcja is open** (`writes` all `on` here, every area in
+the Worker's `OPEN_FOR_WRITING`). Until then it was read-only: every save refused before any
+request, with a bar under the top bar on every screen. A section is open only when both lists
+say so. **The way back:** for one section, set its line to `"off"` (or `"test-only"`) and take its
+name out of `OPEN_FOR_WRITING`; for all of them, set the writes to `READ_ONLY_CAPABILITIES.writes`
+and cut `OPEN_FOR_WRITING` back to `cache`. One commit, pushed to `main`.
 
-To open a section, change its line to `"test-only"`, and add its name to `OPEN_FOR_WRITING` in
-`worker/proxy.ts`: a section is open only when both say so. Then, and only then:
+In `"test-only"` mode:
 
 - a new item can be created only with `[TEST]` at the start of its internal comment
   (`internalTitle` for workouts and challenges, `comment` for badges, the internal description for
@@ -469,8 +471,8 @@ The developer register (top bar) shows each call with the status the backend rea
 
 - **Nothing here has met the real backend.** The first run on real data will find rows the schemas
   refuse. That is what slice L2 is for.
-- **Writes are closed**, here (`writes`, all `off` but `cache`) and in the Worker
-  (`OPEN_FOR_WRITING`, only `cache`, which changes no data).
+- **Writes are open** since 2026-12-09, here (`writes`, all `on`) and in the Worker
+  (`OPEN_FOR_WRITING`, every area).
   Everything in this document about saving describes what the client will do when a section is
   opened; it is tested against answers copied from the backend's tests, not against the backend.
 - **Screens do not show what the backend now says.** Warnings of a saved draft

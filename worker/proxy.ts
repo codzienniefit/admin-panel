@@ -48,13 +48,24 @@ export type WriteArea =
 	| "cache";
 
 /**
- * The areas of Produkcja that can be written to. Only `cache`: clearing the
- * app's CDN cache changes no data (the backend does the same after every
- * admin save), so it is open while everything else stays read-only on the
- * server, whatever the page or anything running in it sends. Opening a
- * section is adding its name here, in a commit of its own.
+ * The areas of Produkcja that can be written to: all of them (Michał,
+ * 2026-12-09). The page has its own switch per area (capabilities.ts); an
+ * area is open only when both say so. Closing one is taking its name out
+ * here, in a commit of its own; `cache` alone is read-only, since clearing
+ * the app's CDN cache changes no data.
  */
 export const OPEN_FOR_WRITING: ReadonlySet<WriteArea> = new Set<WriteArea>([
+	"workouts",
+	"challenges",
+	"badges",
+	"messages",
+	"media",
+	"sendMessage",
+	"promotedChallenge",
+	"users",
+	"userBadges",
+	"planning",
+	"offers",
 	"cache",
 ]);
 

@@ -8,6 +8,7 @@ import {
 	isTestMarked,
 	needsStoredCopy,
 	PRODUCTION_CAPABILITIES,
+	READ_ONLY_CAPABILITIES,
 	refuse,
 	TEST_MARK,
 	type TestMark,
@@ -36,7 +37,7 @@ const EVERY_AREA: WriteArea[] = [...AREAS, "cache"];
 const withMode = (
 	area: WriteArea,
 	mode: WriteMode,
-	base: Capabilities = PRODUCTION_CAPABILITIES,
+	base: Capabilities = READ_ONLY_CAPABILITIES,
 ): Capabilities => ({ ...base, writes: { ...base.writes, [area]: mode } });
 
 const mark = (...texts: (string | null | undefined)[]): TestMark => ({
@@ -55,25 +56,25 @@ function refusal(run: () => void): ApiError {
 	throw new Error("expected a refusal");
 }
 
-describe("PRODUCTION_CAPABILITIES", () => {
+describe("READ_ONLY_CAPABILITIES", () => {
 	it("has every write to data switched off", () => {
-		expect(Object.keys(PRODUCTION_CAPABILITIES.writes).toSorted()).toEqual(
+		expect(Object.keys(READ_ONLY_CAPABILITIES.writes).toSorted()).toEqual(
 			EVERY_AREA.toSorted(),
 		);
 		for (const area of AREAS) {
-			expect(PRODUCTION_CAPABILITIES.writes[area], area).toBe("off");
+			expect(READ_ONLY_CAPABILITIES.writes[area], area).toBe("off");
 		}
 	});
 
 	it("lets the app's cache be cleared: that changes no data", () => {
-		expect(PRODUCTION_CAPABILITIES.writes.cache).toBe("on");
+		expect(READ_ONLY_CAPABILITIES.writes.cache).toBe("on");
 		expect(() =>
-			assertWritable(PRODUCTION_CAPABILITIES, "cache", null),
+			assertWritable(READ_ONLY_CAPABILITIES, "cache", null),
 		).not.toThrow();
 	});
 
 	it("says what the backend has had since 2026-11-13", () => {
-		expect(PRODUCTION_CAPABILITIES).toMatchObject({
+		expect(READ_ONLY_CAPABILITIES).toMatchObject({
 			etag: true,
 			status: true,
 			planning: true,
@@ -83,12 +84,31 @@ describe("PRODUCTION_CAPABILITIES", () => {
 	});
 
 	it("is read-only, whatever the backend can do", () => {
-		expect(isReadOnly(PRODUCTION_CAPABILITIES)).toBe(true);
+		expect(isReadOnly(READ_ONLY_CAPABILITIES)).toBe(true);
 	});
 
 	it("differs from Test only in what may be written", () => {
-		expect({ ...PRODUCTION_CAPABILITIES, writes: null }).toEqual({
+		expect({ ...READ_ONLY_CAPABILITIES, writes: null }).toEqual({
 			...ALL_CAPABILITIES,
+			writes: null,
+		});
+	});
+});
+
+describe("PRODUCTION_CAPABILITIES", () => {
+	// Every section open since 2026-12-09; the Worker's OPEN_FOR_WRITING says
+	// the same (worker/proxy.test.ts). Closing one changes both, and this.
+	it("has every section open, the same as Test", () => {
+		for (const area of EVERY_AREA) {
+			expect(PRODUCTION_CAPABILITIES.writes[area], area).toBe("on");
+		}
+		expect(PRODUCTION_CAPABILITIES).toEqual(ALL_CAPABILITIES);
+		expect(isReadOnly(PRODUCTION_CAPABILITIES)).toBe(false);
+	});
+
+	it("differs from the read-only set only in what may be written", () => {
+		expect({ ...PRODUCTION_CAPABILITIES, writes: null }).toEqual({
+			...READ_ONLY_CAPABILITIES,
 			writes: null,
 		});
 	});
@@ -117,7 +137,7 @@ describe("ALL_CAPABILITIES", () => {
 });
 
 describe("capabilitiesFor", () => {
-	it("gives Produkcja the switched-off set", () => {
+	it("gives Produkcja its own set", () => {
 		expect(capabilitiesFor("production")).toBe(PRODUCTION_CAPABILITIES);
 	});
 
@@ -149,7 +169,7 @@ describe("isReadOnly", () => {
 	});
 
 	it("does not count features that are not writes of their own", () => {
-		const everyWriteOff = PRODUCTION_CAPABILITIES.writes;
+		const everyWriteOff = READ_ONLY_CAPABILITIES.writes;
 		for (const on of [true, false]) {
 			expect(
 				isReadOnly({
@@ -166,7 +186,7 @@ describe("isReadOnly", () => {
 
 	it("does not take the planning store being there for leave to save in it", () => {
 		// Until 2026-11-13 `planning` was both; saving is `writes.planning` now.
-		expect(isReadOnly({ ...PRODUCTION_CAPABILITIES, planning: true })).toBe(
+		expect(isReadOnly({ ...READ_ONLY_CAPABILITIES, planning: true })).toBe(
 			true,
 		);
 	});
@@ -241,7 +261,7 @@ describe("assertWritable", () => {
 		it.each(AREAS)("refuses every %s write, test item or not", (area) => {
 			for (const how of [null, mark("[TEST] element"), mark()]) {
 				const error = refusal(() =>
-					assertWritable(PRODUCTION_CAPABILITIES, area, how),
+					assertWritable(READ_ONLY_CAPABILITIES, area, how),
 				);
 				expect(error.kind).toBe("validation");
 				expect(error.message).toContain("tylko do odczytu");
@@ -252,7 +272,7 @@ describe("assertWritable", () => {
 
 		it("names the section in words the person knows", () => {
 			const label = (area: WriteArea) =>
-				refusal(() => assertWritable(PRODUCTION_CAPABILITIES, area, null))
+				refusal(() => assertWritable(READ_ONLY_CAPABILITIES, area, null))
 					.message;
 			expect(label("workouts")).toContain("„Treningi”");
 			expect(label("challenges")).toContain("„Wyzwania”");

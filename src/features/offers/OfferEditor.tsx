@@ -1,6 +1,6 @@
 import { useLiveQuery } from "@tanstack/react-db";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type KeyboardEvent, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { type ApiIssue, failureText, isApiError } from "@/data/api/errors";
 import {
@@ -41,7 +41,7 @@ import {
 	MoreActions,
 } from "@/ui/EditorParts";
 import { Facts } from "@/ui/Facts";
-import { Field, TextField } from "@/ui/Field";
+import { Field, TextAreaField, TextField } from "@/ui/Field";
 import { generalIssue, IssuesNotice, placeIssues } from "@/ui/formIssues";
 import type { MenuAction } from "@/ui/Menu";
 import { Notice } from "@/ui/Notice";
@@ -207,6 +207,14 @@ interface OfferFormProps {
 
 const ROW = "grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2";
 const ROW3 = "grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3";
+
+/**
+ * The title and the subtitle are one line each in the app: their fields are
+ * tall so the whole text shows, but Enter adds no line break.
+ */
+const oneLine = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+	if (event.key === "Enter") event.preventDefault();
+};
 
 function OfferForm({
 	offer,
@@ -594,18 +602,22 @@ function OfferForm({
 					</div>
 
 					<div className={ROW}>
-						<TextField
+						<TextAreaField
 							label="Tytuł"
 							hint={`Nagłówek arkusza w aplikacji. Najwyżej ${OFFER_TITLE_MAX} znaków.`}
 							error={error("title")}
 							maxLength={OFFER_TITLE_MAX * 2}
+							rows={3}
+							onKeyDown={oneLine}
 							{...register("title")}
 						/>
-						<TextField
+						<TextAreaField
 							label="Podtytuł"
 							hint={`Linia pod nagłówkiem. Najwyżej ${OFFER_SUBTITLE_MAX} znaków.`}
 							error={error("subtitle")}
 							maxLength={OFFER_SUBTITLE_MAX * 2}
+							rows={3}
+							onKeyDown={oneLine}
 							{...register("subtitle")}
 						/>
 					</div>

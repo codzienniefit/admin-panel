@@ -161,16 +161,20 @@ const fileName = (path: string) => path.split("/").pop() ?? path;
 /** The "⋯" of a file: its path as stored, or its public address. */
 function FileMenu({
 	path,
+	small = false,
 	className = "",
 }: {
 	path: string;
+	/** On a picture's corner, where it must not hide much of it. */
+	small?: boolean;
 	className?: string;
 }) {
+	const size = small ? "size-5 text-xs" : "size-7 text-base";
 	return (
 		<Menu
 			label={`Akcje: ${fileName(path)}`}
 			trigger="⋯"
-			triggerClassName={`flex size-7 items-center justify-center rounded-chip text-base leading-none ${className}`}
+			triggerClassName={`flex ${size} items-center justify-center rounded-chip leading-none ${className}`}
 			actions={[
 				{
 					label: "Skopiuj ścieżkę względną",
@@ -223,7 +227,8 @@ function ImageGrid({ files, onPick, selectedPath }: FilesProps) {
 						{!onPick && (
 							<FileMenu
 								path={file.path}
-								className="absolute top-1.5 right-1.5 bg-surface/85 shadow-sm hover:bg-surface"
+								small
+								className="absolute top-1 left-1 bg-surface/85 shadow-sm hover:bg-surface"
 							/>
 						)}
 					</li>

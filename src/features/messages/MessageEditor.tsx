@@ -28,7 +28,12 @@ import {
 } from "@/domain/messageRules";
 import { useConfig } from "@/features/config/useConfig";
 import { ContentField } from "@/features/content/ContentField";
-import { applyChange, editedFields } from "@/features/saving/applyChange";
+import {
+	applyChange,
+	editedFields,
+	savedDescription,
+	toastUnchanged,
+} from "@/features/saving/applyChange";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
 import { useUnsavedGuard } from "@/features/saving/useUnsavedGuard";
 import { Button } from "@/ui/Button";
@@ -215,6 +220,8 @@ function MessageForm({
 	 * Writes what is in the form to the draft. Problems end up on screen; the
 	 * result only says whether the caller may carry on.
 	 */
+	// What the last draft save sent, for its toast.
+	let lastSaved: string | undefined;
 	const saveDraft = async (): Promise<SaveResult> => {
 		form.clearErrors();
 		setProblems(null);
@@ -289,6 +296,7 @@ function MessageForm({
 		if (!applied.value.changed) return "unchanged";
 
 		const merged = applied.value.merged;
+		lastSaved = savedDescription(applied.value, FIELD_LABELS);
 		// The form now starts from what the server holds.
 		const stored = messagesCollection.get(message.id);
 		if (stored) form.reset(pickFields(stored));
@@ -298,16 +306,16 @@ function MessageForm({
 	const save = async () => {
 		const result = await saveDraft();
 		if (result === "failed" || !message) return;
-		if (result !== "unchanged") {
-			toast({
-				title: "Wiadomość zapisana",
-				description:
-					result === "merged"
-						? "Połączono ze zmianami innej osoby."
-						: undefined,
-				tone: "green",
-			});
+		if (result === "unchanged") {
+			// nothing was sent; the form stays open with what was typed
+			toastUnchanged();
+			return;
 		}
+		toast({
+			title: "Wiadomość zapisana",
+			description: lastSaved,
+			tone: "green",
+		});
 		onClose();
 	};
 

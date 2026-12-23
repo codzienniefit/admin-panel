@@ -42,6 +42,19 @@ export function formatDate(iso: string | null): string {
 	return Number.isNaN(date.getTime()) ? "—" : dateFormat.format(date);
 }
 
+const timeFormat = new Intl.DateTimeFormat("pl-PL", {
+	timeZone: POLISH_TIME_ZONE,
+	hour: "2-digit",
+	minute: "2-digit",
+});
+
+/** "14:05", Polish time; "" when there is no time to show. */
+export function formatTime(iso: string | null): string {
+	if (!iso) return "";
+	const date = new Date(iso);
+	return Number.isNaN(date.getTime()) ? "" : timeFormat.format(date);
+}
+
 export function formatDateTime(iso: string | null): string {
 	if (!iso) return "—";
 	const date = new Date(iso);

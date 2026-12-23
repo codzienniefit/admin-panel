@@ -20,29 +20,10 @@ import { tabItem, tabItemActive } from "@/ui/Tabs";
 import { Tag } from "@/ui/Tag";
 import { KIND_TONES } from "./ChallengeCard";
 import { challengeVersions } from "./challengeActions";
+import { CHALLENGE_FIELD_LABELS } from "./challengeLabels";
 import { useChallengeRules } from "./useChallengeRules";
 
 const tabActive = { className: tabItemActive };
-
-const FIELD_LABELS: Record<string, string> = {
-	title: "Nazwa",
-	subtitle: "Podtytuł",
-	internalTitle: "Komentarz",
-	status: "Status",
-	pro: "Płatne",
-	lengthDays: "Czas trwania",
-	visibleDaysUpFront: "Widoczne dni",
-	imageRelativePath: "Miniaturka",
-	descriptionFancyContent: "Opis",
-	categoryId: "Kategoria",
-	goalsIds: "Cele",
-	difficultyLevelsIds: "Poziomy trudności",
-	liveAtUtc: "Data premiery",
-	endsAtUtc: "Data ukrycia",
-	availableAtUtc: "Widoczne od",
-	recommendedNext: "Polecane dalej",
-	paths: "Warianty",
-};
 
 /** "paths[p-easy].days[4].workoutIds" → "wariant p-easy, dzień 4" */
 export function describeChallengeConflict(location: string): string {
@@ -52,7 +33,7 @@ export function describeChallengeConflict(location: string): string {
 			? `dzień ${match[2]} w jednym z wariantów`
 			: "ustawienia wariantu";
 	}
-	return FIELD_LABELS[location.split(".")[0] ?? location] ?? location;
+	return CHALLENGE_FIELD_LABELS[location.split(".")[0] ?? location] ?? location;
 }
 
 /** The frame of one challenge: title, status, actions, and its tabs. */

@@ -8,6 +8,7 @@ import {
 	type ChangeTarget,
 	editedFields,
 	previewChange,
+	savedDescription,
 	saveOrToast,
 	settleChange,
 	toastIssues,
@@ -53,7 +54,13 @@ describe("applyChange", () => {
 			draft.title = "Nowy";
 			draft.tags = ["a"];
 		});
-		expect(result).toEqual({ ok: true, changed: true, merged: false });
+		expect(result).toEqual({
+			ok: true,
+			changed: true,
+			merged: false,
+			fields: ["title"],
+			savedAt: undefined,
+		});
 		expect(writes).toEqual([{ title: "Nowy" }]);
 	});
 
@@ -62,8 +69,62 @@ describe("applyChange", () => {
 		const result = await applyChange(api, row, (draft) => {
 			draft.title = "Stary";
 		});
-		expect(result).toEqual({ ok: true, changed: false, merged: false });
+		expect(result).toEqual({
+			ok: true,
+			changed: false,
+			merged: false,
+			fields: [],
+		});
 		expect(writes).toEqual([]);
+	});
+
+	it("says so when a change with a toast turns out to change nothing", async () => {
+		vi.mocked(toast).mockClear();
+		const { api } = target(row);
+		await applyChange(
+			api,
+			row,
+			(draft) => {
+				draft.title = "Stary";
+			},
+			{ done: "Zapisano" },
+		);
+		expect(toast).toHaveBeenCalledWith(
+			expect.objectContaining({ title: "Nie było nic do zapisania" }),
+		);
+	});
+
+	it("names what was saved and when the server stored it", async () => {
+		vi.mocked(toast).mockClear();
+		const stamped = { ...row, updatedAtUtc: "2026-12-23T13:05:00.000Z" };
+		let stored = structuredClone(stamped);
+		const api: ChangeTarget<typeof stamped> = {
+			get: () => stored,
+			update: async (_id, apply) => {
+				const draft = structuredClone(stored);
+				apply(draft);
+				// the server's answer carries its own time
+				stored = { ...draft, updatedAtUtc: "2026-12-23T14:10:00.000Z" };
+			},
+		};
+		const result = await applyChange(
+			api,
+			stamped,
+			(draft) => {
+				draft.extra = "komentarz";
+			},
+			{ done: "Zapisano", labels: { extra: "Komentarz" } },
+		);
+		expect(result).toMatchObject({
+			fields: ["extra"],
+			savedAt: "2026-12-23T14:10:00.000Z",
+		});
+		expect(toast).toHaveBeenCalledWith({
+			title: "Zapisano",
+			description:
+				"Zmienione: Komentarz. Zapisano na serwerze 23.12.2026, 15:10.",
+			tone: "green",
+		});
 	});
 
 	it("returns the rule problems and saves nothing", async () => {
@@ -139,7 +200,12 @@ describe("applyChange", () => {
 
 describe("settleChange", () => {
 	it("hands back the result of a save that went through", async () => {
-		const saved: ChangeResult = { ok: true, changed: true, merged: true };
+		const saved: ChangeResult = {
+			ok: true,
+			changed: true,
+			merged: true,
+			fields: ["title"],
+		};
 		expect(await settleChange(async () => saved)).toBe(saved);
 	});
 
@@ -168,7 +234,7 @@ describe("settleChange", () => {
 				draft.title = "Wiosenne wyzwanie";
 			}),
 		);
-		expect(result).toEqual({ ok: true, changed: true, merged: false });
+		expect(result).toMatchObject({ ok: true, changed: true, merged: false });
 		expect(read().title).toBe("Wiosenne wyzwanie");
 
 		const failing = target(row, new ApiError("server", "Serwer nie odpowiada"));
@@ -192,6 +258,7 @@ describe("saveOrToast", () => {
 			ok: true,
 			changed: true,
 			merged: false,
+			fields: ["status"],
 		}));
 		expect(saved).toBe(true);
 		expect(toast).not.toHaveBeenCalled();
@@ -407,5 +474,20 @@ describe("applyChange and the collection's own fields", () => {
 		});
 
 		expect(writes).toEqual([{ title: "Joga rano" }]);
+	});
+});
+
+describe("savedDescription", () => {
+	it("leaves out what the server sets, and says when it merged", () => {
+		expect(
+			savedDescription(
+				{ fields: ["etag", "title", "updatedAtUtc"], merged: true },
+				{ title: "Nazwa" },
+			),
+		).toBe("Zmienione: Nazwa. Połączono ze zmianami innej osoby.");
+	});
+
+	it("says nothing when there is nothing to say", () => {
+		expect(savedDescription({ fields: [], merged: false })).toBeUndefined();
 	});
 });

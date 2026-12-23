@@ -1,4 +1,5 @@
 import { type ApiIssue, isApiError } from "@/data/api/errors";
+import { formatDateTime } from "@/domain/dates";
 import { deepEqual } from "@/domain/rebase";
 import { attempt } from "@/ui/tasks";
 import { toast } from "@/ui/toast";
@@ -6,9 +7,14 @@ import { toast } from "@/ui/toast";
 export type ChangeResult =
 	| {
 			ok: true;
+			/** False: nothing differed from the saved version, so nothing was sent. */
 			changed: boolean;
 			/** The save was combined with a change someone else made meanwhile. */
 			merged: boolean;
+			/** The fields that were sent as changed. */
+			fields: readonly string[];
+			/** When the server says it stored the change, if the entity says. */
+			savedAt?: string;
 	  }
 	| { ok: false; issues: readonly ApiIssue[] };
 
@@ -25,8 +31,13 @@ export interface ChangeTarget<T> {
 interface ApplyOptions<T> {
 	/** The shared rule function of the entity; an empty list lets the save go. */
 	issuesOf?: (candidate: T) => readonly ApiIssue[];
-	/** Toast shown when the change is saved. */
+	/**
+	 * Toast shown when the change is saved. With it, a change that turns out
+	 * to change nothing says so too, instead of passing for a save.
+	 */
 	done?: string;
+	/** Names of the fields for that toast, e.g. { internalTitle: "Komentarz" }. */
+	labels?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -41,7 +52,7 @@ export async function applyChange<T extends { id: string }>(
 	target: ChangeTarget<T>,
 	item: T,
 	change: (draft: T) => void,
-	{ issuesOf, done }: ApplyOptions<T> = {},
+	{ issuesOf, done, labels }: ApplyOptions<T> = {},
 ): Promise<ChangeResult> {
 	const candidate = structuredClone(item);
 	change(candidate);
@@ -60,7 +71,10 @@ export async function applyChange<T extends { id: string }>(
 			!key.startsWith("$") &&
 			!deepEqual(before[key], after[key]),
 	);
-	if (changed.length === 0) return { ok: true, changed: false, merged: false };
+	if (changed.length === 0) {
+		if (done) toastUnchanged();
+		return { ok: true, changed: false, merged: false, fields: [] };
+	}
 
 	try {
 		await target.update(item.id, (draft) => {
@@ -77,14 +91,70 @@ export async function applyChange<T extends { id: string }>(
 		throw error;
 	}
 	const merged = target.wasMerged?.(item.id) ?? false;
+	const stored = target.get(item.id) as { updatedAtUtc?: unknown } | undefined;
+	const savedAt =
+		typeof stored?.updatedAtUtc === "string" && stored.updatedAtUtc
+			? stored.updatedAtUtc
+			: undefined;
+	const result = {
+		ok: true as const,
+		changed: true,
+		merged,
+		fields: changed,
+		savedAt,
+	};
 	if (done) {
 		toast({
 			title: done,
-			description: merged ? "Połączono ze zmianami innej osoby." : undefined,
+			description: savedDescription(result, labels),
 			tone: "green",
 		});
 	}
-	return { ok: true, changed: true, merged };
+	return result;
+}
+
+/**
+ * What a "saved" toast says under its title: which fields went, and when the
+ * server stored them. A change nobody sees in the app (a comment) still shows
+ * it reached the server.
+ */
+export function savedDescription(
+	result: {
+		fields: readonly string[];
+		merged: boolean;
+		savedAt?: string;
+	},
+	labels: Readonly<Record<string, string>> = {},
+): string | undefined {
+	const names = [
+		...new Set(
+			result.fields
+				// what the server sets is not something the person changed
+				.filter((field) => field !== "etag" && field !== "updatedAtUtc")
+				.map((field) => labels[field] ?? field),
+		),
+	];
+	const parts = [
+		names.length > 0 ? `Zmienione: ${names.join(", ")}.` : null,
+		result.savedAt
+			? `Zapisano na serwerze ${formatDateTime(result.savedAt)}.`
+			: null,
+		result.merged ? "Połączono ze zmianami innej osoby." : null,
+	].filter(Boolean);
+	return parts.length > 0 ? parts.join(" ") : undefined;
+}
+
+/**
+ * Said when a save finds nothing different from the saved version: nothing
+ * is sent, and closing without a word would pass for a save.
+ */
+export function toastUnchanged(): void {
+	toast({
+		title: "Nie było nic do zapisania",
+		description:
+			"Wszystko jest takie jak w zapisanej wersji (spacje na początku i końcu tekstu się nie liczą).",
+		tone: "grey",
+	});
 }
 
 /**

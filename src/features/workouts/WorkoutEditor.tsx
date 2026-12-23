@@ -32,6 +32,8 @@ import {
 	applyChange,
 	editedFields,
 	previewChange,
+	savedDescription,
+	toastUnchanged,
 } from "@/features/saving/applyChange";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
 import { useJsonPreview } from "@/features/saving/JsonPreview";
@@ -342,7 +344,13 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 			showIssues(applied.value.issues);
 			return;
 		}
-		if (applied.value.changed) {
+		if (!applied.value.changed) {
+			// Nothing was sent: say so rather than close as if saved. The form
+			// stays open, with what was typed.
+			toastUnchanged();
+			return;
+		}
+		{
 			const moved = values.status !== workout.status;
 			const title = !moved
 				? "Trening zapisany"
@@ -351,9 +359,7 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 					: (statusDone("workout", values.status) ?? "Trening zapisany");
 			toast({
 				title,
-				description: applied.value.merged
-					? "Połączono ze zmianami innej osoby."
-					: undefined,
+				description: savedDescription(applied.value, FIELD_LABELS),
 				tone: "green",
 			});
 		}

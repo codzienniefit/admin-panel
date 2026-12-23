@@ -27,6 +27,8 @@ import {
 	applyChange,
 	editedFields,
 	previewChange,
+	savedDescription,
+	toastUnchanged,
 } from "@/features/saving/applyChange";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
 import { useJsonPreview } from "@/features/saving/JsonPreview";
@@ -333,14 +335,12 @@ function OfferForm({
 			return;
 		}
 		if (!applied.value.changed) {
-			onClose();
+			toastUnchanged();
 			return;
 		}
 		toast({
 			title: "Oferta zapisana",
-			description: applied.value.merged
-				? "Połączono ze zmianami innej osoby."
-				: undefined,
+			description: savedDescription(applied.value, FIELD_LABELS),
 			tone: "green",
 		});
 		onClose();

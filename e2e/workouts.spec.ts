@@ -162,3 +162,36 @@ test("the status is picked in the form and saved with the rest, after a question
 		reopened.getByRole("textbox", { name: "Komentarz" }),
 	).toHaveValue("ukryty w teście");
 });
+
+test("a change only to the comment is saved, and the toast and the list show it", async ({
+	page,
+}) => {
+	await open(page, "/workouts/W126");
+	const editor = dialog(page, "Joga całego ciała na macie");
+	await editor
+		.getByRole("textbox", { name: "Komentarz" })
+		.fill("tylko komentarz");
+	await editor.getByRole("button", { name: "Zapisz zmiany" }).click();
+
+	const saved = toast(page, "Trening zapisany");
+	await expect(saved).toContainText("Zmienione: Komentarz.");
+	await expect(saved).toContainText(/Zapisano na serwerze \d{2}\.\d{2}\.\d{4}/);
+
+	// the list has the time of the save, not only its day
+	const row = page.getByRole("row", { name: /tylko komentarz/ });
+	await expect(row).toContainText(/\d{2}:\d{2}/);
+});
+
+test("saving with nothing changed says so and keeps the editor open", async ({
+	page,
+}) => {
+	await open(page, "/workouts/W126");
+	const editor = dialog(page, "Joga całego ciała na macie");
+	// only spaces around a text: not a change
+	await editor.getByRole("textbox", { name: "Nazwa" }).press("End");
+	await editor.getByRole("textbox", { name: "Nazwa" }).pressSequentially("  ");
+	await editor.getByRole("button", { name: "Zapisz zmiany" }).click();
+
+	await expect(toast(page, "Nie było nic do zapisania")).toBeVisible();
+	await expect(editor).toBeVisible();
+});

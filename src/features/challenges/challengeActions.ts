@@ -11,6 +11,7 @@ import {
 	type ChangeResult,
 } from "@/features/saving/applyChange";
 import { newId } from "@/lib/ids";
+import { CHALLENGE_FIELD_LABELS } from "./challengeLabels";
 
 export type { ChangeResult } from "@/features/saving/applyChange";
 export { toastIssues } from "@/features/saving/applyChange";
@@ -18,7 +19,7 @@ export { toastIssues } from "@/features/saving/applyChange";
 interface ApplyOptions {
 	config: WorkoutConfig;
 	context: ChallengeContext;
-	/** Toast shown when the change is saved. */
+	/** Toast shown when the change is saved, or when it changes nothing. */
 	done?: string;
 }
 
@@ -31,6 +32,7 @@ export function applyChallengeChange(
 	return applyChange(challengeTarget, challenge, change, {
 		issuesOf: (candidate) => challengeIssues(candidate, config, context),
 		done,
+		labels: CHALLENGE_FIELD_LABELS,
 	});
 }
 

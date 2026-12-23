@@ -3,7 +3,7 @@ import { workoutsCollection } from "@/data/collections/workouts";
 import type { ContentStatus } from "@/data/schemas/challenge";
 import type { Workout } from "@/data/schemas/workout";
 import { workoutDeepLink } from "@/domain/appCard";
-import { formatDate } from "@/domain/dates";
+import { formatDate, formatTime } from "@/domain/dates";
 import { plural } from "@/domain/text";
 import {
 	type AudioFilter,
@@ -173,7 +173,13 @@ export function WorkoutsPage({
 			header: "Zmieniono",
 			align: "end",
 			cell: (workout) => (
-				<span className="text-subtle">{formatDate(workout.updatedAtUtc)}</span>
+				<span className="text-subtle">
+					{formatDate(workout.updatedAtUtc)}
+					{/* the time too: a save later the same day must show */}
+					<span className="block text-xs">
+						{formatTime(workout.updatedAtUtc)}
+					</span>
+				</span>
 			),
 		},
 	];

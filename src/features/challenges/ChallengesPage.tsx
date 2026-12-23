@@ -14,7 +14,7 @@ import {
 	challengeKind,
 	KIND_LABELS,
 } from "@/domain/challengeRules";
-import { formatDate } from "@/domain/dates";
+import { formatDate, formatTime } from "@/domain/dates";
 import { plural } from "@/domain/text";
 import { useConfig } from "@/features/config/useConfig";
 import { RowHeading } from "@/features/media/ListThumbnail";
@@ -167,6 +167,10 @@ export function ChallengesPage({
 			cell: (challenge) => (
 				<span className="text-subtle">
 					{formatDate(challenge.updatedAtUtc)}
+					{/* the time too: a save later the same day must show */}
+					<span className="block text-xs">
+						{formatTime(challenge.updatedAtUtc)}
+					</span>
 				</span>
 			),
 		},

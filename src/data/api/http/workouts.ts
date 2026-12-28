@@ -112,6 +112,10 @@ export function fromWorkout(
 	for (const field of READ_ONLY_FIELDS) {
 		delete (rest as Record<string, unknown>)[field];
 	}
+	// Worked out by the backend from `trainingTypeIds`, where the special
+	// needs are ticked (domain/specialNeeds.ts); the panel's save refuses it
+	// (422 UNKNOWN_FIELD). The admin read has no such field: this is in case.
+	delete (rest as Record<string, unknown>).specialNeedIds;
 	const isNew = typeof workout.id !== "string";
 	const body: Record<string, unknown> = {
 		// Supplied by whoever made the picture; kept when it was loaded.

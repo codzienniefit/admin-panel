@@ -644,13 +644,41 @@ describe("the two public documents", () => {
 			expect(response.headers.get("etag")).toBe('W/"config-1"');
 			expectDataHeaders(response);
 			const call = only(world);
-			// Not even the query goes along.
+			// A query the route does not list does not go along.
 			expect(`${call.method} ${call.url}`).toBe(`GET ${API}${path}`);
 			expect(Object.fromEntries(call.headers)).toEqual({
 				accept: "application/json",
 			});
 			expect(call.redirect).toBe("manual");
 		}
+	});
+
+	it("take along only the query their route lists, with its one value", async () => {
+		const world = makeWorld();
+		const sent = async (query: string) => {
+			world.forget();
+			await world.send(fromPanel(`/api/workoutsConfig${query}`));
+			return only(world).url;
+		};
+		expect(await sent("?supportsSpecialNeeds=true")).toBe(
+			`${API}/api/workoutsConfig?supportsSpecialNeeds=true`,
+		);
+		expect(await sent("?supportsSpecialNeeds=true&dev=true")).toBe(
+			`${API}/api/workoutsConfig?supportsSpecialNeeds=true`,
+		);
+		for (const other of [
+			"?supportsSpecialNeeds=1",
+			"?supportsSpecialNeeds=true&supportsSpecialNeeds=true",
+			"?dev=true",
+		]) {
+			expect(await sent(other)).toBe(`${API}/api/workoutsConfig`);
+		}
+		// internalConfig lists none
+		world.forget();
+		await world.send(
+			fromPanel("/api/internalConfig?supportsSpecialNeeds=true"),
+		);
+		expect(only(world).url).toBe(`${API}/api/internalConfig`);
 	});
 
 	it("need no session, but do need to be asked by the panel's own page", async () => {

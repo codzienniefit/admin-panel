@@ -79,6 +79,11 @@ export interface Route {
 	to: "panel" | "public";
 	/** Present on a call that changes something. */
 	writes?: WriteArea;
+	/**
+	 * For a `public` call: the query parameters that go along, each only with
+	 * the one value given here. Any other query is dropped.
+	 */
+	query?: Readonly<Record<string, string>>;
 }
 
 const read = (path: string): Route => ({ method: "GET", path, to: "panel" });
@@ -118,7 +123,13 @@ export const ROUTES: readonly Route[] = [
 	read("manageAudit"),
 	// The two configuration documents are public on the backend.
 	{ method: "GET", path: "internalConfig", to: "public" },
-	{ method: "GET", path: "workoutsConfig", to: "public" },
+	{
+		method: "GET",
+		path: "workoutsConfig",
+		to: "public",
+		// with it the answer has the "Dopasowane do potrzeb" group
+		query: { supportsSpecialNeeds: "true" },
+	},
 
 	write("POST", "manageChallenges", "challenges"),
 	write("POST", "manageChallenges/promotedChallenge", "promotedChallenge"),
@@ -240,6 +251,24 @@ const TEXT = {
 	tooLarge: "Plik jest za duży, żeby go wysłać.",
 	fileType: "Tego rodzaju pliku panel nie pokazuje.",
 };
+
+/**
+ * The query a `public` call takes along: only parameters its route lists, and
+ * only with the value listed; "" when there is none.
+ */
+export function publicQuery(route: Route, url: URL): string {
+	const kept = new URLSearchParams();
+	for (const [name, value] of Object.entries(route.query ?? {})) {
+		if (
+			url.searchParams.getAll(name).length === 1 &&
+			url.searchParams.get(name) === value
+		) {
+			kept.set(name, value);
+		}
+	}
+	const text = kept.toString();
+	return text === "" ? "" : `?${text}`;
+}
 
 /** The path as it is logged: identifiers replaced, never a query. */
 const logged = (route: Route) => `/api/${route.path}`;
@@ -495,11 +524,14 @@ export async function handleApi(
 		if (!backend) return refuse(503, TEXT.notConfigured, "NOT_CONFIGURED");
 		let answer: Response;
 		try {
-			answer = await deps.fetch(`${backend}${url.pathname}`, {
-				method: "GET",
-				headers: { accept: "application/json" },
-				redirect: "manual",
-			});
+			answer = await deps.fetch(
+				`${backend}${url.pathname}${publicQuery(route, url)}`,
+				{
+					method: "GET",
+					headers: { accept: "application/json" },
+					redirect: "manual",
+				},
+			);
 		} catch {
 			return refuse(502, TEXT.unreachable, "BACKEND_UNREACHABLE");
 		}

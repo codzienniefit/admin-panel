@@ -93,7 +93,41 @@ describe("configArea: workouts", () => {
 		// Kept as it came: this build has no field for it.
 		expect(config.completionStatuses).toEqual([option("done", "Ukończone")]);
 		expect(backend.calls()).toEqual(["GET workoutsConfig"]);
-		expect(backend.only("GET", "workoutsConfig").query).toEqual({});
+		// with the flag, so the answer has the "Dopasowane do potrzeb" group
+		expect(backend.only("GET", "workoutsConfig").query).toEqual({
+			supportsSpecialNeeds: "true",
+		});
+	});
+
+	it("keeps the special needs and showOnCard, and goes without them on an older backend", async () => {
+		const pregnancy = {
+			id: "pregnancysafe",
+			title: "Bezpieczne w ciąży",
+			visible: false,
+			showOnCard: false,
+		};
+		const withThem = await configArea(
+			fakeBackend().on(
+				"GET",
+				"workoutsConfig",
+				json(
+					workoutsConfig({
+						trainingTypes: [option("mobility", "Mobilność"), pregnancy],
+						specialNeeds: [{ ...pregnancy, visible: true }],
+					}),
+				),
+			).transport,
+			SWITCHED_OFF,
+		).workouts();
+		expect(withThem.trainingTypes[1]).toEqual(pregnancy);
+		expect(withThem.specialNeeds).toEqual([{ ...pregnancy, visible: true }]);
+
+		const older = await configArea(
+			fakeBackend().on("GET", "workoutsConfig", json(workoutsConfig()))
+				.transport,
+			SWITCHED_OFF,
+		).workouts();
+		expect(older.specialNeeds).toBeUndefined();
 	});
 
 	it("fails, naming the configuration and the list, when a list is missing", async () => {

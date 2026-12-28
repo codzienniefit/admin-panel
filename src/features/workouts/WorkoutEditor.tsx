@@ -17,6 +17,11 @@ import {
 	type Workout,
 } from "@/data/schemas/workout";
 import { formatDateTime } from "@/domain/dates";
+import {
+	replaceGroup,
+	specialNeedIdsOf,
+	splitTrainingTypes,
+} from "@/domain/specialNeeds";
 import { restoredAs, restoreStatusFor } from "@/domain/statusRules";
 import { challengesUsing } from "@/domain/workoutFilters";
 import {
@@ -265,6 +270,7 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 	);
 	// Not the config's `duration`: that is the range of the app's filter, and
 	// a real workout can be shorter or longer.
+	const specialNeedIds = specialNeedIdsOf(config);
 	const minMinutes = DURATION_MIN;
 	const maxMinutes = DURATION_MAX;
 
@@ -537,27 +543,75 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 							</Field>
 						)}
 					/>
+					{/* One stored list, two groups on screen: see domain/specialNeeds.ts.
+					    "Wybierz przynajmniej jeden typ treningu" and the like belong to
+					    "Typ": a special need alone is not a training type. */}
 					<Controller
 						control={control}
 						name="trainingTypeIds"
-						render={({ field }) => (
-							<Field label="Typ" error={error("trainingTypeIds")}>
-								{() => (
-									<MultiSelect
-										label="Typ"
-										options={config.trainingTypes.map((type) => ({
-											value: type.id,
-											label: type.title,
-											tone: trainingTypeMeta(type.id).tone,
-										}))}
-										value={field.value}
-										onChange={field.onChange}
-										invalid={Boolean(error("trainingTypeIds"))}
-										disabled={isDeleted}
-									/>
-								)}
-							</Field>
-						)}
+						render={({ field }) => {
+							const { types, needs } = splitTrainingTypes(
+								field.value,
+								specialNeedIds,
+							);
+							return (
+								<>
+									<Field label="Typ" error={error("trainingTypeIds")}>
+										{() => (
+											<MultiSelect
+												label="Typ"
+												options={config.trainingTypes
+													.filter((type) => !specialNeedIds.has(type.id))
+													.map((type) => ({
+														value: type.id,
+														label: type.title,
+														tone: trainingTypeMeta(type.id).tone,
+													}))}
+												value={types}
+												onChange={(picked) =>
+													field.onChange(
+														replaceGroup(
+															field.value,
+															(id) => !specialNeedIds.has(id),
+															picked,
+														),
+													)
+												}
+												invalid={Boolean(error("trainingTypeIds"))}
+												disabled={isDeleted}
+											/>
+										)}
+									</Field>
+									{specialNeedIds.size > 0 && (
+										<Field
+											label="Dopasowane do potrzeb"
+											hint="Służy tylko do filtrowania. Nie jest widoczne na karcie treningu. Treningi o poziomie »W ciąży« są traktowane jako bezpieczne w ciąży automatycznie."
+										>
+											{() => (
+												<MultiSelect
+													label="Dopasowane do potrzeb"
+													options={(config.specialNeeds ?? []).map((need) => ({
+														value: need.id,
+														label: need.title,
+													}))}
+													value={needs}
+													onChange={(picked) =>
+														field.onChange(
+															replaceGroup(
+																field.value,
+																(id) => specialNeedIds.has(id),
+																picked,
+															),
+														)
+													}
+													disabled={isDeleted}
+												/>
+											)}
+										</Field>
+									)}
+								</>
+							);
+						}}
 					/>
 					<Controller
 						control={control}

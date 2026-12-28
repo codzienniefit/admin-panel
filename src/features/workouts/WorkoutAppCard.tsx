@@ -174,7 +174,16 @@ export function WorkoutAppCardOf({ workout }: { workout: AppCardSource }) {
 			liveAtUtc={workout.liveAtUtc}
 			availableAtUtc={workout.availableAtUtc}
 			equipment={optionTitles(config.equipmentTypes, workout.equipmentIds)}
-			types={optionTitles(config.trainingTypes, workout.trainingTypeIds)}
+			types={optionTitles(
+				// as the app: an option marked off the card ("Bez skakania",
+				// "Bezpieczne w ciąży") is never a tag there
+				config.trainingTypes.filter((type) => type.showOnCard !== false),
+				workout.trainingTypeIds.filter(
+					(id) =>
+						config.trainingTypes.find((type) => type.id === id)?.showOnCard !==
+						false,
+				),
+			)}
 		/>
 	);
 }

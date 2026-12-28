@@ -8,6 +8,8 @@ export const configOptionSchema = z.looseObject({
 	id: z.string(),
 	title: z.string(),
 	visible: z.boolean().optional(),
+	/** False: the app never draws this option as a tag on a workout card. */
+	showOnCard: z.boolean().optional(),
 });
 export type ConfigOption = z.infer<typeof configOptionSchema>;
 
@@ -22,6 +24,11 @@ export const workoutConfigSchema = z.looseObject({
 	challengeCategories: options,
 	challengeGoals: options,
 	difficultyLevels: options,
+	/**
+	 * "Dopasowane do potrzeb" (src/domain/specialNeeds.ts): only with
+	 * `supportsSpecialNeeds=true`, and absent on an older backend.
+	 */
+	specialNeeds: options.optional(),
 	duration: z.looseObject({
 		fromSeconds: z.number(),
 		toSeconds: z.number(),

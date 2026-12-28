@@ -31,6 +31,9 @@ export function configArea(
 		workouts: () =>
 			transport.request({
 				path: ["workoutsConfig"],
+				// With it the answer has `specialNeeds`, the "Dopasowane do
+				// potrzeb" group of the workout form (domain/specialNeeds.ts).
+				query: { supportsSpecialNeeds: true },
 				schema: workoutConfigSchema,
 				what: "Konfiguracja treningów",
 			}),

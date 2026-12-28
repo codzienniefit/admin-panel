@@ -7,6 +7,12 @@ import { Notice } from "./Notice";
 // { path, message }. These two put them on screen: next to the field they
 // are about, or in a notice when no field of the form is.
 
+/** The field of a problem with one entry of a list ("ids.3" → "ids"), or null. */
+function entryOf(path: string, known: readonly string[]): string | null {
+	const match = /^(.+)\.\d+$/.exec(path);
+	return match?.[1] && known.includes(match[1]) ? match[1] : null;
+}
+
 /**
  * Sets each problem as the error of the form field named by its path and
  * returns the problems that have no field in this form.
@@ -20,12 +26,16 @@ export function placeIssues<T extends FieldValues>(
 	const elsewhere: ApiIssue[] = [];
 	let focused = false;
 	for (const issue of issues) {
-		if (!known.includes(issue.path)) {
+		// "trainingTypeIds.3" (one entry of a list) belongs to its list's field
+		const path = known.includes(issue.path)
+			? issue.path
+			: entryOf(issue.path, known);
+		if (path === null) {
 			elsewhere.push(issue);
 			continue;
 		}
 		form.setError(
-			issue.path as Path<T>,
+			path as Path<T>,
 			{ message: issue.message },
 			// The first problem gets the cursor, where the field can take it.
 			{ shouldFocus: !focused },

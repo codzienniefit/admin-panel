@@ -287,6 +287,25 @@ describe("fromWorkout", () => {
 		).toMatchObject({ recordingStatus: "reshoot", format: null });
 	});
 
+	it("sends the special needs inside trainingTypeIds, never as specialNeedIds", () => {
+		const body = fromWorkout(
+			toWorkout(
+				wireWorkout({
+					trainingTypeIds: ["cardio", "nojumping", "pregnancysafe"],
+					specialNeedIds: ["nojumping", "pregnancysafe"],
+				}),
+			),
+			SWITCHED_OFF,
+			now,
+		);
+		expect(body.trainingTypeIds).toEqual([
+			"cardio",
+			"nojumping",
+			"pregnancysafe",
+		]);
+		expect(body).not.toHaveProperty("specialNeedIds");
+	});
+
 	it("sends back what was loaded, field for field", () => {
 		const wire = wireWorkout({
 			recordingStatus: "published",

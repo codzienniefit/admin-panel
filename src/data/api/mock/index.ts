@@ -44,6 +44,9 @@ import { usersApi } from "./users";
 // This file holds the core areas (config, challenges, workouts, media). The
 // others are modules of their own, composed at the bottom.
 
+/** Special needs released apps never knew (the backend's SPECIAL_NEED_IDS_NEW_TO_APPS). */
+const NEW_TO_APPS: readonly string[] = ["pregnancysafe"];
+
 export type { MockApiOptions } from "./kernel";
 
 const AUDIO = new Set(["m4a", "mp3", "wav"]);
@@ -169,6 +172,22 @@ export function createMockApi(options: MockApiOptions = {}): ApiClient {
 			// needs no film or recording.
 			statusChangeFrom: statusChangeFrom(stored, incoming),
 		});
+
+		// As the backend (SPECIAL_NEED_IDS_NEW_TO_APPS there): a special need
+		// no released app knows is not a training type, so a workout with only
+		// that has none. "Bez skakania" still counts.
+		const complete =
+			incoming.status !== "draft" && incoming.status !== "deleted";
+		if (
+			complete &&
+			incoming.trainingTypeIds.length > 0 &&
+			incoming.trainingTypeIds.every((id) => NEW_TO_APPS.includes(id))
+		) {
+			issues.push({
+				path: "trainingTypeIds",
+				message: "Wybierz przynajmniej jeden typ treningu",
+			});
+		}
 
 		if (incoming.videoUrl) {
 			// A workout in the bin does not hold its film any more.

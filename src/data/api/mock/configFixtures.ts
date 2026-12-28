@@ -20,6 +20,20 @@ export const workoutConfigFixture: WorkoutConfig = {
 		visible("yoga", "Joga"),
 		visible("pilates", "Pilates"),
 		visible("hiit", "HIIT"),
+		// As the backend serves them with `supportsSpecialNeeds=true`: there
+		// for the panel to tick, hidden from the app's filter and its cards.
+		{
+			id: "nojumping",
+			title: "Bez skakania",
+			visible: false,
+			showOnCard: false,
+		},
+		{
+			id: "pregnancysafe",
+			title: "Bezpieczne w ciąży",
+			visible: false,
+			showOnCard: false,
+		},
 	],
 	trainingLevels: [
 		visible("beginner", "Początkujący"),
@@ -47,6 +61,20 @@ export const workoutConfigFixture: WorkoutConfig = {
 		visible("easy", "Łatwy"),
 		visible("medium", "Średni"),
 		visible("hard", "Trudny"),
+	],
+	specialNeeds: [
+		{
+			id: "nojumping",
+			title: "Bez skakania",
+			visible: true,
+			showOnCard: false,
+		},
+		{
+			id: "pregnancysafe",
+			title: "Bezpieczne w ciąży",
+			visible: true,
+			showOnCard: false,
+		},
 	],
 	duration: { fromSeconds: 600, toSeconds: 5400 },
 };

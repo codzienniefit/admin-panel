@@ -195,3 +195,75 @@ test("saving with nothing changed says so and keeps the editor open", async ({
 	await expect(toast(page, "Nie było nic do zapisania")).toBeVisible();
 	await expect(editor).toBeVisible();
 });
+
+test("a special need is ticked in its own group, saved in the training types and there after reopening", async ({
+	page,
+}) => {
+	await open(page, "/workouts/W126");
+	let editor = dialog(page, "Joga całego ciała na macie");
+	const needs = editor.getByRole("combobox", {
+		name: "Dopasowane do potrzeb",
+		exact: true,
+	});
+	await expect(
+		editor.getByText(
+			"Służy tylko do filtrowania. Nie jest widoczne na karcie treningu.",
+		),
+	).toBeVisible();
+	// the special needs are not offered among the training types
+	await editor.getByRole("combobox", { name: "Typ", exact: true }).click();
+	await expect(page.getByRole("option", { name: "Joga" })).toBeVisible();
+	await expect(
+		page.getByRole("option", { name: "Bezpieczne w ciąży" }),
+	).toHaveCount(0);
+	await page.keyboard.press("Escape");
+
+	await needs.click();
+	await page.getByRole("option", { name: "Bezpieczne w ciąży" }).click();
+	await page.getByRole("option", { name: "Bez skakania" }).click();
+	await page.keyboard.press("Escape");
+	await editor.getByRole("button", { name: "Zapisz zmiany" }).click();
+	await expect(toast(page, "Trening zapisany")).toContainText("Zmienione: Typ");
+
+	await open(page, "/workouts/W126");
+	editor = dialog(page, "Joga całego ciała na macie");
+	await expect(needs).toContainText("Bezpieczne w ciąży");
+	await expect(needs).toContainText("Bez skakania");
+	await expect(
+		editor.getByRole("combobox", { name: "Typ", exact: true }),
+	).not.toContainText("Bezpieczne w ciąży");
+
+	// unticked again, and saved
+	await needs.click();
+	await page.getByRole("option", { name: "Bezpieczne w ciąży" }).click();
+	await page.keyboard.press("Escape");
+	await editor.getByRole("button", { name: "Zapisz zmiany" }).click();
+	await expect(toast(page, "Trening zapisany")).toBeVisible();
+	await open(page, "/workouts/W126");
+	await expect(needs).not.toContainText("Bezpieczne w ciąży");
+	await expect(needs).toContainText("Bez skakania");
+});
+
+test('only "Bezpieczne w ciąży" is not a training type: the server\'s error shows at "Typ"', async ({
+	page,
+}) => {
+	await open(page, "/workouts/W126");
+	const editor = dialog(page, "Joga całego ciała na macie");
+	const types = editor.getByRole("combobox", { name: "Typ", exact: true });
+	// untick both training types it has
+	await types.click();
+	await page.getByRole("option", { name: "Joga" }).click();
+	await page.getByRole("option", { name: "Rozciąganie" }).click();
+	await page.keyboard.press("Escape");
+	await editor
+		.getByRole("combobox", { name: "Dopasowane do potrzeb", exact: true })
+		.click();
+	await page.getByRole("option", { name: "Bezpieczne w ciąży" }).click();
+	await page.keyboard.press("Escape");
+	await editor.getByRole("button", { name: "Zapisz zmiany" }).click();
+
+	await expect(
+		editor.getByText("Wybierz przynajmniej jeden typ treningu"),
+	).toBeVisible();
+	await expect(editor).toBeVisible();
+});

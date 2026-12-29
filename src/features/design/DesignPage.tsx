@@ -734,6 +734,20 @@ export function DesignPage() {
 							/>
 						</div>
 					</Row>
+					<Row label="Sama kolejność">
+						<div className="w-96 max-w-full">
+							<OrderedSelect
+								label="Kolejność"
+								options={KNOWN_TRAINING_TYPE_IDS.map((id) => ({
+									value: id,
+									...trainingTypeMeta(id),
+								}))}
+								value={ordered}
+								onChange={setOrdered}
+								orderOnly
+							/>
+						</div>
+					</Row>
 					<Row label="Lista z czyszczeniem">
 						<Select
 							label="Poziom"

@@ -234,6 +234,10 @@ read the same otherwise.
   routes `panel/manageOffers`, `…/{id}`, `…/{id}/status` and `panel/manageOfferChoices`. Writing
   is off in Produkcja (`offers`, no test form) until the section is accepted.
 
+- **Plan sections (2026-12-29, on both sides):** the screen Sekcje and the
+  panel's route `panel/manageWorkoutPlanSections`. The app keeps showing the rows from the
+  backend's code until `WORKOUT_PLAN_SECTIONS_SOURCE=panel` is set there.
+
 ### Order at a glance
 
 | Step       | Backend                             | Panel                        | Retool           |

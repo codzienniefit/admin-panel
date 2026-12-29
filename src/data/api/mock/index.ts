@@ -28,12 +28,14 @@ import { statusChangeFrom, workoutIssues } from "@/domain/workoutRules";
 import { badgesArea } from "./badges";
 import { cacheApi } from "./cache";
 import { internalConfigFixture, workoutConfigFixture } from "./configFixtures";
+import { mockControls } from "./controls";
 import { UNKNOWN_FIELD } from "./fixtures";
 import { copy, createKernel, type MockApiOptions } from "./kernel";
 import { placeholderAudio, placeholderImage, toDataUrl } from "./mediaUrls";
 import { messagesApi } from "./messages";
 import { offersApi } from "./offers";
 import { planningApi } from "./planning";
+import { planSectionsApi } from "./planSections";
 import { settingsApi } from "./settings";
 import { usersApi } from "./users";
 
@@ -456,6 +458,10 @@ export function createMockApi(options: MockApiOptions = {}): ApiClient {
 		}),
 		settings: settingsApi(kernel),
 		offers: offersApi(kernel),
+		planSections: planSectionsApi(kernel, {
+			source: () => (options.controls ?? mockControls).get().planSectionsSource,
+			challenges: () => [...challenges.values()],
+		}),
 		cache: cacheApi(kernel),
 	};
 }

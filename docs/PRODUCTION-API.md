@@ -52,6 +52,8 @@ test form: an offer has no comment to carry `[TEST]`, so it is `off` or `on`), a
 2026-11-13) `planning`: planning
 documents and the planner's settings. Until then the `planning` feature switch was also the
 leave to save; with the store there and writes still closed, that had to become two lines.
+`planSections` (new on 2026-12-29, the rows of the app's plans screen) has no test form either:
+there is one list, shared by everyone.
 `cache` (new on 2026-11-16, clearing the app's CDN cache) changes no data, so it stays open in
 the read-only set (`READ_ONLY_CAPABILITIES`) too, and `isReadOnly` (the read-only bar) does not
 count it.
@@ -400,6 +402,29 @@ its end must not have passed (a live offer may keep an end that has passed: the 
 "expired"), and its offering must be on no other live offer (the webhook would count each
 purchase twice). Length and format rules for copy and store ids apply only to a value that is new
 or changed, so an offer saved before them can still be edited or switched off.
+
+### Plan sections
+
+The horizontal rows of the app's plans screen. Panel only: `panel/manageWorkoutPlanSections` of the
+backend (`manageWorkoutPlanSectionsHandler.ts`, rules in `workoutPlanSectionsRules.ts`), the same
+rules in the panel (`src/domain/planSectionRules.ts`, same paths). Screen: Sekcje. The backend
+has the routes since 2026-12-29.
+
+| Call | Request | Notes |
+|---|---|---|
+| `planSections.get` | `GET manageWorkoutPlanSections` | The whole ordered list, its version (`null` before the first save) and `source`: whose rows the app is given now. The rows written in the backend's code are never in it |
+| `planSections.save` | `POST manageWorkoutPlanSections` with `If-Match`; the first save sends `etag: null` instead | Replaces the whole list: only `sections` is sent. 409 with the list as stored, 422 with every problem |
+
+**Which rows the app shows** is a setting of the backend, `WORKOUT_PLAN_SECTIONS_SOURCE`, which the
+panel shows and cannot change. Not set: the rows in the backend's code, and a save here changes
+nothing in the app. `panel`: these rows, live at once, so the screen asks before every save, and
+the last section cannot be removed. The steps of the switch: the backend's `docs/admin-panel.md`, 2b.
+In the Test environment it is a switch in "Dane testowe…".
+
+A section has a title (up to 60 characters), an optional subtitle (up to 120) and 1 to 50 plans in
+order; at most 30 sections. A plan can be added when it is not in the bin and has no premiere date
+(a live challenge is never on that screen). A draft or hidden plan can be added ahead of its
+release: the app skips it until then. A plan already in a section stays, whatever became of it.
 
 ### The app's cache
 

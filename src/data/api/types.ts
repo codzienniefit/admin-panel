@@ -5,6 +5,7 @@ import type { MediaFile, MediaUploadResult } from "@/data/schemas/media";
 import type { Message, NewMessage } from "@/data/schemas/message";
 import type { NewOffer, Offer, OfferChoices } from "@/data/schemas/offer";
 import type { Planning } from "@/data/schemas/planning";
+import type { PlanSections } from "@/data/schemas/planSections";
 import type { PlannerSettings } from "@/data/schemas/settings";
 import type {
 	UserAccount,
@@ -165,6 +166,15 @@ export interface ApiClient {
 		): Promise<Offer>;
 		/** The offering and entitlement ids RevenueCat knows. */
 		choices(): Promise<OfferChoices>;
+	};
+	planSections: {
+		/**
+		 * The rows of the app's plans screen set in the panel, as one document;
+		 * an empty one with the etag UNSAVED_ETAG before the first save.
+		 */
+		get(): Promise<PlanSections>;
+		/** Replaces the whole list. Creates the document on its first save. */
+		save(document: PlanSections, options: SaveOptions): Promise<PlanSections>;
 	};
 	cache: {
 		/**

@@ -46,6 +46,11 @@ export type WriteArea =
 	 */
 	| "offers"
 	/**
+	 * The rows of the app's plans screen. One list shared by everyone, with
+	 * nothing to mark as a test item: the section is off or on.
+	 */
+	| "planSections"
+	/**
 	 * Clearing the app's CDN cache, so the app shows the newest content at
 	 * once. Changes no data: it is open in Produkcja while the rest is
 	 * read-only, and does not count when deciding whether anything can be
@@ -97,6 +102,7 @@ const every = (mode: WriteMode): Record<WriteArea, WriteMode> => ({
 	userBadges: mode,
 	planning: mode,
 	offers: mode,
+	planSections: mode,
 	cache: mode,
 });
 
@@ -183,6 +189,7 @@ const LABEL: Record<WriteArea, string> = {
 	userBadges: "Odznaki użytkowników",
 	planning: "Planowanie",
 	offers: "Oferty specjalne",
+	planSections: "Sekcje planów",
 	cache: "Pamięć podręczna backendu",
 };
 

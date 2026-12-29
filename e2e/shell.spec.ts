@@ -7,6 +7,7 @@ const SECTIONS = [
 	{ link: "Media", heading: "Media", path: "/media" },
 	{ link: "Wiadomości", heading: "Wiadomości", path: "/messages" },
 	{ link: "Odznaki", heading: "Odznaki", path: "/badges" },
+	{ link: "Sekcje", heading: "Sekcje planów", path: "/sections" },
 	{ link: "Użytkownicy", heading: "Użytkownicy", path: "/users" },
 	{ link: "Ustawienia", heading: "Ustawienia", path: "/settings" },
 ];
@@ -64,6 +65,10 @@ test.describe("on a phone", () => {
 		{
 			path: "/badges",
 			loaded: (page) => page.getByText("23 odznaki"),
+		},
+		{
+			path: "/sections",
+			loaded: (page) => page.getByText("Nie ma jeszcze żadnej sekcji"),
 		},
 		{
 			path: "/settings/plan-types",

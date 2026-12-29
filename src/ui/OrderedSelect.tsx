@@ -17,6 +17,8 @@ interface OrderedSelectProps<T extends string> {
 	max?: number;
 	disabled?: boolean;
 	invalid?: boolean;
+	/** Only the order can be changed: nothing is added or removed. */
+	orderOnly?: boolean;
 	/** Shown when the list is empty. */
 	emptyText?: string;
 }
@@ -36,6 +38,7 @@ export function OrderedSelect<T extends string>({
 	max,
 	disabled = false,
 	invalid = false,
+	orderOnly = false,
 	emptyText = "Brak",
 }: OrderedSelectProps<T>) {
 	const byValue = new Map(options.map((option) => [option.value, option]));
@@ -93,23 +96,25 @@ export function OrderedSelect<T extends string>({
 								>
 									↓
 								</Button>
-								<Button
-									variant="ghost"
-									aria-label={`Usuń z listy: ${name}`}
-									title="Usuń z listy"
-									disabled={disabled}
-									onClick={() =>
-										onChange(value.filter((_, at) => at !== index))
-									}
-								>
-									×
-								</Button>
+								{!orderOnly && (
+									<Button
+										variant="ghost"
+										aria-label={`Usuń z listy: ${name}`}
+										title="Usuń z listy"
+										disabled={disabled}
+										onClick={() =>
+											onChange(value.filter((_, at) => at !== index))
+										}
+									>
+										×
+									</Button>
+								)}
 							</li>
 						);
 					})}
 				</ol>
 			)}
-			{!full && (
+			{!orderOnly && !full && (
 				<Select
 					label={`Dodaj: ${label}`}
 					options={remaining}
@@ -122,7 +127,7 @@ export function OrderedSelect<T extends string>({
 					disabled={disabled || remaining.length === 0}
 				/>
 			)}
-			{full && (
+			{!orderOnly && full && (
 				<p className="text-xs text-muted">
 					Najwyżej {max}. Usuń jedno, żeby dodać inne.
 				</p>

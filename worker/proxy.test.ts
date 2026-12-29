@@ -121,6 +121,7 @@ describe("the table of allowed calls", () => {
 			"GET /api/manageOffers → panel",
 			"GET /api/manageOffers/:id → panel",
 			"GET /api/manageOfferChoices → panel",
+			"GET /api/manageWorkoutPlanSections → panel",
 			"GET /api/manage/panelDocs/:id → panel",
 			"GET /api/manage/panelDocs/:id/:id → panel",
 			"GET /api/manageAudit → panel",
@@ -145,6 +146,7 @@ describe("the table of allowed calls", () => {
 			"DELETE /api/manage/panelDocs/:id/:id → panel (writes: planning)",
 			"POST /api/manageOffers → panel (writes: offers)",
 			"POST /api/manageOffers/:id/status → panel (writes: offers)",
+			"POST /api/manageWorkoutPlanSections → panel (writes: planSections)",
 			"POST /api/manageCache/purge → panel (writes: cache)",
 		]);
 	});

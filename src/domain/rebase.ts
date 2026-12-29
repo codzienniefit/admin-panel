@@ -52,6 +52,12 @@ export interface KeyedArrayRule {
 	key: string;
 	/** Nested keyed arrays inside each item. */
 	children?: Record<string, KeyedArrayRule>;
+	/**
+	 * Entries stand on their own, so ones added at the end on both sides are
+	 * all kept (theirs first) instead of being a conflict. Removing or
+	 * reordering still is one.
+	 */
+	additive?: boolean;
 }
 
 // Known by key name, whichever document they appear in.
@@ -60,6 +66,7 @@ export const KEYED_ARRAYS: Record<string, KeyedArrayRule> = {
 	planTypes: { key: "id" },
 	customPlanTypes: { key: "id" },
 	folders: { key: "id" },
+	sections: { key: "id", additive: true },
 };
 
 function mergeObject(
@@ -157,12 +164,20 @@ function mergeKeyedArray(
 	// reordered items, the list as a whole is one unit: merging item by item
 	// could silently resurrect or drop an entry.
 	const ids = (list: Json[]) => list.map(idOf).join("\u0000");
-	if (ids(base) !== ids(mine) || ids(base) !== ids(theirs)) {
+	const onlyAdded = (list: Json[]) =>
+		ids(list.slice(0, base.length)) === ids(base);
+	const additions =
+		rule.additive && onlyAdded(mine) && onlyAdded(theirs)
+			? mine
+					.slice(base.length)
+					.filter((item) => !theirsById.has(idOf(item) ?? ""))
+			: null;
+	if (!additions && (ids(base) !== ids(mine) || ids(base) !== ids(theirs))) {
 		conflicts.push(where);
 		return opts.prefer === "mine" ? mine : theirs;
 	}
 
-	return theirs.map((theirItem) => {
+	const merged = theirs.map((theirItem) => {
 		const id = idOf(theirItem);
 		const b = id === undefined ? undefined : baseById.get(id);
 		const m = id === undefined ? undefined : mineById.get(id);
@@ -178,6 +193,7 @@ function mergeKeyedArray(
 			conflicts,
 		);
 	});
+	return additions ? [...merged, ...additions] : merged;
 }
 
 export function rebase<T extends object>(

@@ -14,6 +14,7 @@ const SECTIONS = [
 	{ to: "/media", label: "Media", exact: false },
 	{ to: "/messages", label: "Wiadomości", exact: false },
 	{ to: "/badges", label: "Odznaki", exact: false },
+	{ to: "/sections", label: "Sekcje", exact: false },
 	{ to: "/offers", label: "Oferty", exact: false },
 	{ to: "/users", label: "Użytkownicy", exact: false },
 	{ to: "/settings", label: "Ustawienia", exact: false },
@@ -23,7 +24,7 @@ const SECTIONS = [
 const TOOLS = [{ to: "/design", label: "Komponenty" }] as const;
 
 const tab =
-	"shrink-0 rounded-control px-3 py-1.5 text-sm text-subtle hover:bg-hover hover:text-ink";
+	"shrink-0 rounded-control px-2 py-1.5 text-sm 2xl:px-3 text-subtle hover:bg-hover hover:text-ink";
 const tabActive = {
 	className: "bg-primary-soft text-primary hover:bg-primary-soft",
 };

@@ -8,6 +8,7 @@ import { mediaArea } from "./media";
 import { messagesArea } from "./messages";
 import { offersArea } from "./offers";
 import { panelDocsArea } from "./panelDocs";
+import { planSectionsArea } from "./planSections";
 import { sharedLoad } from "./shared";
 import type { Transport } from "./transport";
 import { usersArea } from "./users";
@@ -52,6 +53,7 @@ export function createHttpApi({
 			lastChallenges: () => allChallenges.last(),
 		}),
 		offers: offersArea(transport, capabilities),
+		planSections: planSectionsArea(transport, capabilities),
 		cache: cacheArea(transport, capabilities),
 	};
 }

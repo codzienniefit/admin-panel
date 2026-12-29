@@ -11,6 +11,7 @@ import { blankChallenge } from "@/data/schemas/challenge";
 import { blankMessage } from "@/data/schemas/message";
 import { blankOffer } from "@/data/schemas/offer";
 import { blankPlanning, UNSAVED_ETAG } from "@/data/schemas/planning";
+import { blankPlanSections } from "@/data/schemas/planSections";
 import { blankWorkout } from "@/data/schemas/workout";
 import { toBadge } from "./badges";
 import { toChallenge } from "./challenges";
@@ -111,6 +112,7 @@ describe("createHttpApi", () => {
 			"media",
 			"messages",
 			"offers",
+			"planSections",
 			"planning",
 			"settings",
 			"users",
@@ -401,6 +403,11 @@ describe("Produkcja today: nothing can be written", () => {
 			(client) =>
 				client.offers.setActive(offer.id, false, { etag: offer.etag }),
 		],
+		[
+			"planSections.save",
+			(client) =>
+				client.planSections.save(blankPlanSections(), { etag: UNSAVED_ETAG }),
+		],
 	];
 
 	it.each(writes)(
@@ -451,6 +458,7 @@ describe("Produkcja today: nothing can be written", () => {
 			"settings.planner",
 			"offers.list",
 			"offers.choices",
+			"planSections.get",
 		]);
 		const client = api(fakeBackend(), READ_ONLY_CAPABILITIES);
 		const all = Object.entries(client).flatMap(([area, calls]) =>

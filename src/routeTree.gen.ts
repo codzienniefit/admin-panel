@@ -18,6 +18,7 @@ import { Route as AppDesignRouteImport } from './routes/_app/design'
 import { Route as AppMediaRouteImport } from './routes/_app/media'
 import { Route as AppMessagesRouteImport } from './routes/_app/messages'
 import { Route as AppOffersRouteImport } from './routes/_app/offers'
+import { Route as AppSectionsRouteImport } from './routes/_app/sections'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppUsersRouteImport } from './routes/_app/users'
 import { Route as AppWorkoutsRouteImport } from './routes/_app/workouts'
@@ -31,6 +32,8 @@ import { Route as AppMessagesMessageIdRouteImport } from './routes/_app/messages
 import { Route as AppMessagesNewRouteImport } from './routes/_app/messages/new'
 import { Route as AppOffersOfferIdRouteImport } from './routes/_app/offers/$offerId'
 import { Route as AppOffersNewRouteImport } from './routes/_app/offers/new'
+import { Route as AppSectionsSectionIdRouteImport } from './routes/_app/sections/$sectionId'
+import { Route as AppSectionsNewRouteImport } from './routes/_app/sections/new'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
 import { Route as AppSettingsAppRouteImport } from './routes/_app/settings/app'
 import { Route as AppSettingsFoldersRouteImport } from './routes/_app/settings/folders'
@@ -87,6 +90,11 @@ const AppMessagesRoute = AppMessagesRouteImport.update({
 const AppOffersRoute = AppOffersRouteImport.update({
   id: '/offers',
   path: '/offers',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSectionsRoute = AppSectionsRouteImport.update({
+  id: '/sections',
+  path: '/sections',
   getParentRoute: () => AppRoute,
 } as any)
 const AppSettingsRoute = AppSettingsRouteImport.update({
@@ -154,6 +162,16 @@ const AppOffersNewRoute = AppOffersNewRouteImport.update({
   id: '/new',
   path: '/new',
   getParentRoute: () => AppOffersRoute,
+} as any)
+const AppSectionsSectionIdRoute = AppSectionsSectionIdRouteImport.update({
+  id: '/$sectionId',
+  path: '/$sectionId',
+  getParentRoute: () => AppSectionsRoute,
+} as any)
+const AppSectionsNewRoute = AppSectionsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppSectionsRoute,
 } as any)
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/',
@@ -235,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/media': typeof AppMediaRoute
   '/messages': typeof AppMessagesRouteWithChildren
   '/offers': typeof AppOffersRouteWithChildren
+  '/sections': typeof AppSectionsRouteWithChildren
   '/settings': typeof AppSettingsRouteWithChildren
   '/users': typeof AppUsersRouteWithChildren
   '/workouts': typeof AppWorkoutsRouteWithChildren
@@ -247,6 +266,8 @@ export interface FileRoutesByFullPath {
   '/messages/new': typeof AppMessagesNewRoute
   '/offers/$offerId': typeof AppOffersOfferIdRoute
   '/offers/new': typeof AppOffersNewRoute
+  '/sections/$sectionId': typeof AppSectionsSectionIdRoute
+  '/sections/new': typeof AppSectionsNewRoute
   '/settings/app': typeof AppSettingsAppRoute
   '/settings/folders': typeof AppSettingsFoldersRoute
   '/settings/plan-types': typeof AppSettingsPlanTypesRoute
@@ -270,6 +291,7 @@ export interface FileRoutesByTo {
   '/media': typeof AppMediaRoute
   '/messages': typeof AppMessagesRouteWithChildren
   '/offers': typeof AppOffersRouteWithChildren
+  '/sections': typeof AppSectionsRouteWithChildren
   '/workouts': typeof AppWorkoutsRouteWithChildren
   '/': typeof AppIndexRoute
   '/badges/$badgeId': typeof AppBadgesBadgeIdRoute
@@ -280,6 +302,8 @@ export interface FileRoutesByTo {
   '/messages/new': typeof AppMessagesNewRoute
   '/offers/$offerId': typeof AppOffersOfferIdRoute
   '/offers/new': typeof AppOffersNewRoute
+  '/sections/$sectionId': typeof AppSectionsSectionIdRoute
+  '/sections/new': typeof AppSectionsNewRoute
   '/settings/app': typeof AppSettingsAppRoute
   '/settings/folders': typeof AppSettingsFoldersRoute
   '/settings/plan-types': typeof AppSettingsPlanTypesRoute
@@ -305,6 +329,7 @@ export interface FileRoutesById {
   '/_app/media': typeof AppMediaRoute
   '/_app/messages': typeof AppMessagesRouteWithChildren
   '/_app/offers': typeof AppOffersRouteWithChildren
+  '/_app/sections': typeof AppSectionsRouteWithChildren
   '/_app/settings': typeof AppSettingsRouteWithChildren
   '/_app/users': typeof AppUsersRouteWithChildren
   '/_app/workouts': typeof AppWorkoutsRouteWithChildren
@@ -318,6 +343,8 @@ export interface FileRoutesById {
   '/_app/messages/new': typeof AppMessagesNewRoute
   '/_app/offers/$offerId': typeof AppOffersOfferIdRoute
   '/_app/offers/new': typeof AppOffersNewRoute
+  '/_app/sections/$sectionId': typeof AppSectionsSectionIdRoute
+  '/_app/sections/new': typeof AppSectionsNewRoute
   '/_app/settings/app': typeof AppSettingsAppRoute
   '/_app/settings/folders': typeof AppSettingsFoldersRoute
   '/_app/settings/plan-types': typeof AppSettingsPlanTypesRoute
@@ -344,6 +371,7 @@ export interface FileRouteTypes {
     | '/media'
     | '/messages'
     | '/offers'
+    | '/sections'
     | '/settings'
     | '/users'
     | '/workouts'
@@ -356,6 +384,8 @@ export interface FileRouteTypes {
     | '/messages/new'
     | '/offers/$offerId'
     | '/offers/new'
+    | '/sections/$sectionId'
+    | '/sections/new'
     | '/settings/app'
     | '/settings/folders'
     | '/settings/plan-types'
@@ -379,6 +409,7 @@ export interface FileRouteTypes {
     | '/media'
     | '/messages'
     | '/offers'
+    | '/sections'
     | '/workouts'
     | '/'
     | '/badges/$badgeId'
@@ -389,6 +420,8 @@ export interface FileRouteTypes {
     | '/messages/new'
     | '/offers/$offerId'
     | '/offers/new'
+    | '/sections/$sectionId'
+    | '/sections/new'
     | '/settings/app'
     | '/settings/folders'
     | '/settings/plan-types'
@@ -413,6 +446,7 @@ export interface FileRouteTypes {
     | '/_app/media'
     | '/_app/messages'
     | '/_app/offers'
+    | '/_app/sections'
     | '/_app/settings'
     | '/_app/users'
     | '/_app/workouts'
@@ -426,6 +460,8 @@ export interface FileRouteTypes {
     | '/_app/messages/new'
     | '/_app/offers/$offerId'
     | '/_app/offers/new'
+    | '/_app/sections/$sectionId'
+    | '/_app/sections/new'
     | '/_app/settings/app'
     | '/_app/settings/folders'
     | '/_app/settings/plan-types'
@@ -511,6 +547,13 @@ declare module '@tanstack/react-router' {
       path: '/offers'
       fullPath: '/offers'
       preLoaderRoute: typeof AppOffersRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/sections': {
+      id: '/_app/sections'
+      path: '/sections'
+      fullPath: '/sections'
+      preLoaderRoute: typeof AppSectionsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/settings': {
@@ -603,6 +646,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/offers/new'
       preLoaderRoute: typeof AppOffersNewRouteImport
       parentRoute: typeof AppOffersRoute
+    }
+    '/_app/sections/$sectionId': {
+      id: '/_app/sections/$sectionId'
+      path: '/$sectionId'
+      fullPath: '/sections/$sectionId'
+      preLoaderRoute: typeof AppSectionsSectionIdRouteImport
+      parentRoute: typeof AppSectionsRoute
+    }
+    '/_app/sections/new': {
+      id: '/_app/sections/new'
+      path: '/new'
+      fullPath: '/sections/new'
+      preLoaderRoute: typeof AppSectionsNewRouteImport
+      parentRoute: typeof AppSectionsRoute
     }
     '/_app/settings/': {
       id: '/_app/settings/'
@@ -740,6 +797,20 @@ const AppOffersRouteWithChildren = AppOffersRoute._addFileChildren(
   AppOffersRouteChildren,
 )
 
+interface AppSectionsRouteChildren {
+  AppSectionsSectionIdRoute: typeof AppSectionsSectionIdRoute
+  AppSectionsNewRoute: typeof AppSectionsNewRoute
+}
+
+const AppSectionsRouteChildren: AppSectionsRouteChildren = {
+  AppSectionsSectionIdRoute: AppSectionsSectionIdRoute,
+  AppSectionsNewRoute: AppSectionsNewRoute,
+}
+
+const AppSectionsRouteWithChildren = AppSectionsRoute._addFileChildren(
+  AppSectionsRouteChildren,
+)
+
 interface AppSettingsRouteChildren {
   AppSettingsAppRoute: typeof AppSettingsAppRoute
   AppSettingsFoldersRoute: typeof AppSettingsFoldersRoute
@@ -816,6 +887,7 @@ interface AppRouteChildren {
   AppMediaRoute: typeof AppMediaRoute
   AppMessagesRoute: typeof AppMessagesRouteWithChildren
   AppOffersRoute: typeof AppOffersRouteWithChildren
+  AppSectionsRoute: typeof AppSectionsRouteWithChildren
   AppSettingsRoute: typeof AppSettingsRouteWithChildren
   AppUsersRoute: typeof AppUsersRouteWithChildren
   AppWorkoutsRoute: typeof AppWorkoutsRouteWithChildren
@@ -832,6 +904,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppMediaRoute: AppMediaRoute,
   AppMessagesRoute: AppMessagesRouteWithChildren,
   AppOffersRoute: AppOffersRouteWithChildren,
+  AppSectionsRoute: AppSectionsRouteWithChildren,
   AppSettingsRoute: AppSettingsRouteWithChildren,
   AppUsersRoute: AppUsersRouteWithChildren,
   AppWorkoutsRoute: AppWorkoutsRouteWithChildren,

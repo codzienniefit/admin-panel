@@ -137,7 +137,7 @@ Backend scope B2.10 ("an omitted field means keep") is the second line of defenc
 ## 6. Rules: one function per entity
 
 `workoutIssues`, `challengeIssues`, `contentIssues`, `messageIssues`, `badgeIssues`,
-`planningIssues` and `plannerSettingsIssues` in `domain/` return a list of `{ path, message }`. The same function is called by:
+`planningIssues`, `plannerSettingsIssues` and `planSectionsIssues` in `domain/` return a list of `{ path, message }`. The same function is called by:
 
 - the form, to put messages next to fields;
 - the status actions, to refuse publishing with reasons;
@@ -152,7 +152,7 @@ Statuses are `draft`, `published`, `hidden`, `deleted`. A draft needs only a nam
 ## 7. The server boundary
 
 `data/api/types.ts` defines `ApiClient`: config, challenges, workouts, media, badges, planning,
-settings, messages, users. Errors are
+settings, messages, users, offers, plan sections. Errors are
 `ApiError` with a `kind`: validation, conflict, unauthorized, forbidden, notFound, network, server.
 
 `data/environment.ts` picks the implementation at start-up from the environment selector:
@@ -216,6 +216,7 @@ Everything that can be looked at has an address that can be sent to a colleague.
 | `/challenges/$challengeId/requirements` | challenge, Wymagania tab |
 | `/challenges/$challengeId/plan/$pathId?week=` | the planner for one variant |
 | `/challenges/calendar?view=&y=&m=` | challenge calendar, month or year |
+| `/sections`, `/sections/new`, `/sections/$sectionId` | rows of the app's plans screen; editor over the list |
 | `/settings/plan-types`, `/training-types`, `/folders` | planner settings |
 | `/workouts?…`, `/workouts/$workoutId`, `/workouts/new` | workout list; editor over the list |
 | `/media` | media library |

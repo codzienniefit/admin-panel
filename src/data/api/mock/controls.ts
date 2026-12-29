@@ -1,3 +1,4 @@
+import type { PlanSectionsSource } from "@/data/schemas/planSections";
 import { createStore } from "@/lib/store";
 import type { DatasetSize } from "./fixtures";
 import { readDataset } from "./persistence";
@@ -15,6 +16,8 @@ export interface MockControls {
 	failNextSave: boolean;
 	/** The next save meets a concurrent change, then the flag clears. */
 	conflictNextSave: ForcedConflict | null;
+	/** Whose plan sections "the app" shows; a setting of the real backend. */
+	planSectionsSource: PlanSectionsSource;
 	/** Which sample dataset is loaded; changing it needs a reset. */
 	dataset: DatasetSize;
 }
@@ -24,6 +27,7 @@ export const defaultMockControls: MockControls = {
 	maxLatencyMs: 400,
 	failNextSave: false,
 	conflictNextSave: null,
+	planSectionsSource: "code",
 	dataset: "normal",
 };
 

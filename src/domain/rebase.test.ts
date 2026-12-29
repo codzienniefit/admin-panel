@@ -242,3 +242,61 @@ describe("rebase of nested documents", () => {
 		expect(rebase(base, mine, theirs).conflicts).toEqual(["folders"]);
 	});
 });
+
+describe("plan sections: a list whose entries stand on their own", () => {
+	const section = (id: string, title = id) => ({ id, title });
+	const list = (...sections: ReturnType<typeof section>[]) => ({ sections });
+	const base = list(section("a"), section("b"));
+
+	it("keeps what both sides added, theirs first", () => {
+		const mine = list(section("a"), section("b"), section("mine"));
+		const theirs = list(section("a"), section("b"), section("theirs"));
+
+		expect(rebase(base, mine, theirs)).toEqual({
+			merged: list(
+				section("a"),
+				section("b"),
+				section("theirs"),
+				section("mine"),
+			),
+			conflicts: [],
+		});
+	});
+
+	it("keeps an edit made while the other side added", () => {
+		const mine = list(section("a"), section("b"), section("mine"));
+		const theirs = list(section("a", "A"), section("b"));
+
+		expect(rebase(base, mine, theirs)).toEqual({
+			merged: list(section("a", "A"), section("b"), section("mine")),
+			conflicts: [],
+		});
+	});
+
+	it("adds an entry once when the other side already has it", () => {
+		const mine = list(section("a"), section("b"), section("new"));
+
+		expect(rebase(base, mine, mine)).toEqual({ merged: mine, conflicts: [] });
+	});
+
+	it("still asks when one side removed or reordered entries", () => {
+		const mine = list(section("a"), section("b"), section("mine"));
+
+		expect(rebase(base, mine, list(section("a"))).conflicts).toEqual([
+			"sections",
+		]);
+		expect(
+			rebase(base, mine, list(section("b"), section("a"))).conflicts,
+		).toEqual(["sections"]);
+	});
+
+	it("still asks about the same field changed on both sides", () => {
+		expect(
+			rebase(
+				base,
+				list(section("a", "mine"), section("b"), section("new")),
+				list(section("a", "theirs"), section("b")),
+			).conflicts,
+		).toEqual(["sections[a].title"]);
+	});
+});

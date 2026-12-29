@@ -30,6 +30,7 @@ const AREAS: WriteArea[] = [
 	"userBadges",
 	"planning",
 	"offers",
+	"planSections",
 ];
 /** Every area: the ones above and clearing the app's cache, which changes no data. */
 const EVERY_AREA: WriteArea[] = [...AREAS, "cache"];

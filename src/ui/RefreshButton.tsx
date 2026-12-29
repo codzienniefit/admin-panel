@@ -14,11 +14,19 @@ export type Refresh = () => Promise<unknown>;
 export const refreshing =
 	(
 		...collections: ReadonlyArray<{
-			utils: { refetch: () => Promise<unknown> };
+			utils: {
+				refetch: (options: { throwOnError: true }) => Promise<unknown>;
+			};
 		}>
 	): Refresh =>
 	() =>
-		Promise.all(collections.map((collection) => collection.utils.refetch()));
+		Promise.all(
+			collections.map((collection) =>
+				// Without it a refetch that failed ends like one that worked, and
+				// the old list would pass for the current one.
+				collection.utils.refetch({ throwOnError: true }),
+			),
+		);
 
 export function RefreshButton({ onRefresh }: { onRefresh: Refresh }) {
 	const [busy, setBusy] = useState(false);

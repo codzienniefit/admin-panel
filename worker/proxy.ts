@@ -44,6 +44,8 @@ export type WriteArea =
 	| "planning"
 	/** Special offers: campaign codes, and switching them on and off. */
 	| "offers"
+	/** The rows of the app's plans screen. */
+	| "planSections"
 	/** Clearing the app's CDN cache. Changes no data. */
 	| "cache";
 
@@ -66,6 +68,7 @@ export const OPEN_FOR_WRITING: ReadonlySet<WriteArea> = new Set<WriteArea>([
 	"userBadges",
 	"planning",
 	"offers",
+	"planSections",
 	"cache",
 ]);
 
@@ -116,6 +119,8 @@ export const ROUTES: readonly Route[] = [
 	read("manageOffers/:id"),
 	// What RevenueCat knows: the offerings and entitlements an offer can name.
 	read("manageOfferChoices"),
+	// The rows of the app's plans screen: one document.
+	read("manageWorkoutPlanSections"),
 	// The panel's own documents (planning notes, planner settings) and the
 	// record of changes made through the panel.
 	read("manage/panelDocs/:id"),
@@ -152,6 +157,7 @@ export const ROUTES: readonly Route[] = [
 	write("POST", "manageOffers", "offers"),
 	// Switching an offer on or off without sending it again.
 	write("POST", "manageOffers/:id/status", "offers"),
+	write("POST", "manageWorkoutPlanSections", "planSections"),
 	// "Wyczyść cache aplikacji": asks Cloudflare to drop its copy of the
 	// catalogue. No body; the backend refuses one within 30 s of the last.
 	write("POST", "manageCache/purge", "cache"),

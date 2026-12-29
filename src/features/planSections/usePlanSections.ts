@@ -51,7 +51,6 @@ export function issuesAfter(
 	return planSectionsIssues(candidate.sections, {
 		plans,
 		stored: document.sections,
-		source: document.source,
 	});
 }
 
@@ -66,25 +65,16 @@ export function applySectionsChange(
 			planSectionsIssues(candidate.sections, {
 				plans: data.plans,
 				stored: data.document.sections,
-				source: data.document.source,
 			}),
 		done,
 		labels: { sections: "lista sekcji" },
 	});
 }
 
-/**
- * Asked before a save people using the app will see. While the app shows
- * the rows from the backend's code, a save changes nothing for them.
- */
-export async function confirmIfLive(
-	document: PlanSections,
-	description: string,
-): Promise<boolean> {
-	if (document.source !== "panel") return true;
-	return confirm({
+/** Asked before a save: people using the app will see it. */
+export const confirmSave = (description: string): Promise<boolean> =>
+	confirm({
 		title: "Zapisać zmiany w aplikacji?",
 		description,
 		confirmLabel: "Zapisz",
 	});
-}

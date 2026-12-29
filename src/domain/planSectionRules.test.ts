@@ -49,7 +49,6 @@ const issues = (
 	planSectionsIssues(sections, {
 		plans: PLANS,
 		stored: [],
-		source: "code",
 		...context,
 	});
 const paths = (...args: Parameters<typeof issues>) =>
@@ -143,9 +142,8 @@ describe("planSectionsIssues", () => {
 		).toEqual(["sections.1.planIds.0"]);
 	});
 
-	it("lets the list be empty only while the app does not show it", () => {
-		expect(paths([])).toEqual([]);
-		expect(paths([], { source: "panel" })).toEqual(["sections"]);
+	it("wants at least one section", () => {
+		expect(paths([])).toEqual(["sections"]);
 	});
 });
 

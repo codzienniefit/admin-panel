@@ -12,7 +12,7 @@ import { OrderedSelect } from "@/ui/OrderedSelect";
 import { whileBusy } from "@/ui/tasks";
 import {
 	applySectionsChange,
-	confirmIfLive,
+	confirmSave,
 	type PlanSectionsData,
 } from "./usePlanSections";
 
@@ -48,9 +48,8 @@ export function SectionOrderDialog({
 	};
 
 	const save = async () => {
-		const sure = await confirmIfLive(
-			data.document,
-			"Użytkownicy od razu zobaczą sekcje w nowej kolejności.",
+		const sure = await confirmSave(
+			"W ciągu kilku minut użytkownicy zobaczą sekcje w nowej kolejności.",
 		);
 		if (!sure) return;
 		await whileBusy(setBusy, () =>

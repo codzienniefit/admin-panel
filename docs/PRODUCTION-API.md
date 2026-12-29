@@ -412,7 +412,7 @@ has the routes since 2026-12-29.
 
 | Call | Request | Notes |
 |---|---|---|
-| `planSections.get` | `GET manageWorkoutPlanSections` | The whole ordered list, its version (`null` before the first save) and `source`: whose rows the app is given now. The rows written in the backend's code are never in it |
+| `planSections.get` | `GET manageWorkoutPlanSections` | The whole ordered list, and its version (`null` before the first save). The only rows the app shows |
 | `planSections.save` | `POST manageWorkoutPlanSections` with `If-Match`; the first save sends `etag: null` instead | Replaces the whole list: only `sections` is sent. 409 with the list as stored, 422 with every problem |
 
 **Which rows the app shows** is a setting of the backend, `WORKOUT_PLAN_SECTIONS_SOURCE`, which the

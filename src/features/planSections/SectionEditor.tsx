@@ -45,7 +45,7 @@ import type { SelectOption } from "@/ui/Select";
 import { whileBusy } from "@/ui/tasks";
 import {
 	applySectionsChange,
-	confirmIfLive,
+	confirmSave,
 	issuesAfter,
 	type PlanSectionsData,
 	usePlanSections,
@@ -168,11 +168,10 @@ function SectionForm({
 			show(issues);
 			return;
 		}
-		const sure = await confirmIfLive(
-			document,
+		const sure = await confirmSave(
 			section
-				? "Użytkownicy od razu zobaczą tę sekcję po zmianach."
-				: "Użytkownicy od razu zobaczą nową sekcję, na końcu ekranu planów.",
+				? "W ciągu kilku minut użytkownicy zobaczą tę sekcję po zmianach."
+				: "W ciągu kilku minut użytkownicy zobaczą nową sekcję, na końcu ekranu planów.",
 		);
 		if (!sure) return;
 		const result = await whileBusy(setBusy, () =>

@@ -1,9 +1,6 @@
 import type { ApiIssue } from "@/data/api/errors";
 import type { ContentStatus } from "@/data/schemas/common";
-import type {
-	PlanSection,
-	PlanSectionsSource,
-} from "@/data/schemas/planSections";
+import type { PlanSection } from "@/data/schemas/planSections";
 
 // What makes the list of plan sections acceptable, and what the app will
 // show of it. One set of rules, used by the form and by the mock server; the
@@ -64,13 +61,12 @@ export interface PlanSectionsContext {
 	plans: ReadonlyMap<string, PlanInfo>;
 	/** The sections as stored now; none before the first save. */
 	stored: readonly PlanSection[];
-	source: PlanSectionsSource;
 }
 
 /** Every problem with the list as it would be saved. Empty: it can be saved. */
 export function planSectionsIssues(
 	sections: readonly PlanSection[],
-	{ plans, stored, source }: PlanSectionsContext,
+	{ plans, stored }: PlanSectionsContext,
 ): ApiIssue[] {
 	const issues: ApiIssue[] = [];
 	const add = (path: string, message: string) => issues.push({ path, message });
@@ -78,7 +74,7 @@ export function planSectionsIssues(
 	if (sections.length > PLAN_SECTIONS_MAX) {
 		add("sections", `Sekcji może być najwyżej ${PLAN_SECTIONS_MAX}`);
 	}
-	if (sections.length === 0 && source === "panel") {
+	if (sections.length === 0) {
 		add(
 			"sections",
 			"Aplikacja pokazuje sekcje z panelu, więc musi zostać przynajmniej jedna",

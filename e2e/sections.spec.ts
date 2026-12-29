@@ -24,6 +24,7 @@ async function add(page: Page, title: string, plans: RegExp[]) {
 	await editor.getByRole("textbox", { name: /^Tytuł/ }).fill(title);
 	for (const plan of plans) await choose(editor, "Dodaj: Plany", plan);
 	await editor.getByRole("button", { name: "Dodaj sekcję" }).click();
+	await confirm(page, "Zapisać zmiany w aplikacji?", "Zapisz");
 	await expect(toast(page, "Sekcja dodana").first()).toBeVisible();
 	await expect(editor).toBeHidden();
 }
@@ -34,7 +35,7 @@ test("sections are added, changed, put in another order and removed", async ({
 	await open(page, "/challenges");
 	await page.getByRole("link", { name: "Sekcje" }).click();
 	await expect(
-		page.getByText("Aplikacja nie pokazuje jeszcze tych sekcji"),
+		page.getByText("Zmiany będą widoczne w aplikacji", { exact: false }),
 	).toBeVisible();
 	await expect(page.getByText("Nie ma jeszcze żadnej sekcji")).toBeVisible();
 
@@ -54,6 +55,7 @@ test("sections are added, changed, put in another order and removed", async ({
 		.getByRole("button", { name: "Przesuń wyżej: [TEST] Siła" })
 		.click();
 	await order.getByRole("button", { name: "Zapisz kolejność" }).click();
+	await confirm(page, "Zapisać zmiany w aplikacji?", "Zapisz");
 	await expect(toast(page, "Kolejność zapisana")).toBeVisible();
 	await expect(cards(page)).toHaveText([/Siła/, /Dla biegaczy/]);
 
@@ -65,6 +67,7 @@ test("sections are added, changed, put in another order and removed", async ({
 		.first()
 		.click();
 	await editor.getByRole("button", { name: "Zapisz zmiany" }).click();
+	await confirm(page, "Zapisać zmiany w aplikacji?", "Zapisz");
 	await expect(toast(page, "Sekcja zapisana")).toBeVisible();
 
 	// What was saved is still there after a reload.
@@ -93,33 +96,25 @@ test("a section without a title or a plan is not saved, and says why", async ({
 	).toBeVisible();
 });
 
-test("once the app shows the panel's sections, every save asks first and one has to stay", async ({
+test("a save asks first and can be called off; the last section stays", async ({
 	page,
 }) => {
 	await open(page, "/sections");
 	await add(page, "[TEST] Siła", [/· Plan główny$/]);
 
-	await pick(page, /^Konto/, "Dane testowe…");
-	const controls = dialog(page, "Dane testowe");
-	await controls
-		.getByRole("switch", { name: "Aplikacja pokazuje sekcje planów z panelu" })
-		.click();
-	await controls.getByRole("button", { name: "Zamknij" }).last().click();
-	await page.getByRole("button", { name: "Odśwież" }).click();
-	await expect(page.getByText("Aplikacja pokazuje te sekcje")).toBeVisible();
-
 	await page.getByRole("button", { name: "Edytuj sekcję [TEST] Siła" }).click();
 	const editor = dialog(page, "[TEST] Siła");
-	await editor
-		.getByRole("textbox", { name: /^Tytuł/ })
-		.fill("[TEST] Siła i sylwetka");
+	await editor.getByRole("textbox", { name: /^Tytuł/ }).fill("[TEST] Moc");
+	await editor.getByRole("button", { name: "Zapisz zmiany" }).click();
+	await confirm(page, "Zapisać zmiany w aplikacji?", "Anuluj");
+	await expect(editor.getByRole("textbox", { name: /^Tytuł/ })).toHaveValue(
+		"[TEST] Moc",
+	);
 	await editor.getByRole("button", { name: "Zapisz zmiany" }).click();
 	await confirm(page, "Zapisać zmiany w aplikacji?", "Zapisz");
-	await expect(cards(page)).toHaveText([/Siła i sylwetka/]);
+	await expect(cards(page)).toHaveText([/Moc/]);
 
-	await page
-		.getByRole("button", { name: "Usuń sekcję [TEST] Siła i sylwetka" })
-		.click();
+	await page.getByRole("button", { name: "Usuń sekcję [TEST] Moc" }).click();
 	await confirm(page, /Usunąć sekcję/, "Usuń sekcję");
 	await expect(toast(page, "Nie można usunąć")).toBeVisible();
 	await expect(cards(page)).toHaveCount(1);
@@ -144,6 +139,7 @@ test("a clash on the same section keeps the person's change until they choose", 
 	const editor = dialog(page, "[TEST] Siła");
 	await editor.getByRole("textbox", { name: /^Tytuł/ }).fill("[TEST] Moja");
 	await editor.getByRole("button", { name: "Zapisz zmiany" }).click();
+	await confirm(page, "Zapisać zmiany w aplikacji?", "Zapisz");
 	await expect(
 		editor.getByText("Ktoś inny zmienił to samo w międzyczasie"),
 	).toBeVisible();
@@ -160,6 +156,7 @@ test("the plans of a section are numbered cards, at most five in view; the order
 	await editor.getByRole("textbox", { name: /^Tytuł/ }).fill("[TEST] Długa");
 	for (let n = 0; n < 7; n++) await choose(editor, "Dodaj: Plany", /./);
 	await editor.getByRole("button", { name: "Dodaj sekcję" }).click();
+	await confirm(page, "Zapisać zmiany w aplikacji?", "Zapisz");
 	await expect(editor).toBeHidden();
 
 	const row = page.getByRole("list", { name: "Plany w sekcji [TEST] Długa" });
@@ -184,6 +181,7 @@ test("the plans of a section are numbered cards, at most five in view; the order
 	await down.nth(0).click();
 	await down.nth(1).click();
 	await edited.getByRole("button", { name: "Zapisz zmiany" }).click();
+	await confirm(page, "Zapisać zmiany w aplikacji?", "Zapisz");
 	await expect(edited).toBeHidden();
 	// The row stays where it was: it does not follow the moved card.
 	await expect(

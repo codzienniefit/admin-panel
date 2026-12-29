@@ -9,7 +9,6 @@ import type { Challenge } from "@/data/schemas/challenge";
 import {
 	PLAN_SECTIONS_ID,
 	type PlanSection,
-	type PlanSectionsSource,
 } from "@/data/schemas/planSections";
 import {
 	describeSectionChange,
@@ -24,7 +23,6 @@ import { Card } from "@/ui/Card";
 import { confirm } from "@/ui/confirm";
 import { EmptyState } from "@/ui/EmptyState";
 import { Loading } from "@/ui/Loading";
-import { Notice } from "@/ui/Notice";
 import { Page } from "@/ui/Page";
 import { whileBusy } from "@/ui/tasks";
 import { PlanRow } from "./PlanRow";
@@ -53,9 +51,7 @@ export function PlanSectionsPage({ onOpen, onCreate }: PlanSectionsPageProps) {
 		const sure = await confirm({
 			title: `Usunąć sekcję „${section.title}”?`,
 			description:
-				data.document.source === "panel"
-					? "Zniknie z aplikacji od razu. Same plany zostają: nadal można je znaleźć w wyszukiwarce i filtrach."
-					: "Same plany zostają.",
+				"Zniknie z aplikacji w ciągu kilku minut. Same plany zostają: nadal można je znaleźć w wyszukiwarce i filtrach.",
 			confirmLabel: "Usuń sekcję",
 			destructive: true,
 		});
@@ -78,7 +74,7 @@ export function PlanSectionsPage({ onOpen, onCreate }: PlanSectionsPageProps) {
 	return (
 		<Page
 			title="Sekcje planów"
-			description="Poziome rzędy na ekranie planów w aplikacji: jakie są, w jakiej kolejności i które plany pokazują."
+			description="Poziome rzędy na ekranie planów w aplikacji: jakie są, w jakiej kolejności i które plany pokazują. Zmiany będą widoczne w aplikacji w ciągu maksymalnie kilku minut."
 			onRefresh={refreshing(planSectionsCollection, challengesCollection)}
 			action={
 				<Button
@@ -97,7 +93,6 @@ export function PlanSectionsPage({ onOpen, onCreate }: PlanSectionsPageProps) {
 				<Loading />
 			) : (
 				<div className="flex flex-col gap-4">
-					<SourceNotice source={data.document.source} />
 					<HeldEditsNotice
 						saver={planSectionsSaver}
 						id={PLAN_SECTIONS_ID}
@@ -151,21 +146,6 @@ export function PlanSectionsPage({ onOpen, onCreate }: PlanSectionsPageProps) {
 				<SectionOrderDialog data={data} onClose={() => setOrdering(false)} />
 			)}
 		</Page>
-	);
-}
-
-/** Whether anyone using the app sees what is set here. */
-function SourceNotice({ source }: { source: PlanSectionsSource }) {
-	return source === "panel" ? (
-		<Notice tone="green" title="Aplikacja pokazuje te sekcje">
-			Każda zapisana zmiana jest od razu widoczna dla użytkowników.
-		</Notice>
-	) : (
-		<Notice tone="amber" title="Aplikacja nie pokazuje jeszcze tych sekcji">
-			Na razie widać w niej sekcje zapisane na stałe w kodzie; tutaj ich nie ma.
-			Ułóż sekcje w panelu, a potem poproś o przełączenie aplikacji na panel. Do
-			tego czasu zmiany na tej stronie niczego w aplikacji nie zmienią.
-		</Notice>
 	);
 }
 

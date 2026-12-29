@@ -27,7 +27,7 @@ async function setup() {
 			{ ...blankPlanSections(), sections: [section("s-1"), section("s-2")] },
 			{ etag: UNSAVED_ETAG },
 		);
-	return { api, controls, section, saveFirst };
+	return { api, section, saveFirst };
 }
 
 describe("plan sections contract", () => {
@@ -69,13 +69,9 @@ describe("plan sections contract", () => {
 		});
 	});
 
-	it("says the app shows the panel's list only when switched over and not empty", async () => {
-		const { api, controls, saveFirst } = await setup();
-		controls.set((c) => ({ ...c, planSectionsSource: "panel" }));
-		expect((await api.planSections.get()).source).toBe("code");
-
+	it("keeps at least one section", async () => {
+		const { api, saveFirst } = await setup();
 		const saved = await saveFirst();
-		expect(saved.source).toBe("panel");
 		await expect(
 			api.planSections.save({ ...saved, sections: [] }, { etag: saved.etag }),
 		).rejects.toMatchObject({ kind: "validation" });

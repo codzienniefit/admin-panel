@@ -7,9 +7,8 @@ import { UNSAVED_ETAG } from "./planning";
 // ordered list. The backend's `manageWorkoutPlanSections`
 // (WorkoutPlanSectionsAdminDto).
 //
-// The app is given these rows only once the backend is switched over to
-// them; until then it shows the ones written in the backend's code, which
-// are never in this document (`source` says which it is).
+// They are the only rows the app shows. A save reaches everyone within a few
+// minutes: the backend and the CDN remember the list for a moment.
 
 export const planSectionSchema = z.looseObject({
 	/** Made by the panel when the row is added; never changes. */
@@ -28,19 +27,15 @@ export const planSectionsSchema = z.looseObject({
 	/** UNSAVED_ETAG until the list is saved for the first time. */
 	etag: z.string(),
 	updatedAtUtc: optionalText,
-	/** Which rows the app is given now: the backend code's, or these. */
-	source: z.enum(["code", "panel"]).catch("code"),
 	/** In the order the app shows them. */
 	sections: z.array(planSectionSchema),
 });
 export type PlanSections = z.infer<typeof planSectionsSchema>;
-export type PlanSectionsSource = PlanSections["source"];
 
 /** What there is before anything was saved. */
 export const blankPlanSections = (): PlanSections => ({
 	id: PLAN_SECTIONS_ID,
 	etag: UNSAVED_ETAG,
 	updatedAtUtc: null,
-	source: "code",
 	sections: [],
 });

@@ -105,17 +105,6 @@ export function SampleDataDialog({
 						/>
 					)}
 				</Field>
-				<Switch
-					label="Aplikacja pokazuje sekcje planów z panelu"
-					hint="W Produkcji to ustawienie backendu. Po zmianie odśwież listę sekcji."
-					checked={controls.planSectionsSource === "panel"}
-					onChange={(next) =>
-						mockControls.set((c) => ({
-							...c,
-							planSectionsSource: next ? "panel" : "code",
-						}))
-					}
-				/>
 				<Field
 					label="Zestaw danych"
 					hint="Duży zestaw służy do sprawdzania szybkości list."

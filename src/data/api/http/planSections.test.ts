@@ -24,7 +24,6 @@ const wire = (change: Record<string, unknown> = {}) => ({
 	sections: [
 		{ id: "s-1", title: "Dla biegaczy", subtitle: null, planIds: ["C1", "C2"] },
 	],
-	source: "code",
 	updatedAtUtc: "2026-12-29T10:00:00.000Z",
 	...change,
 });
@@ -33,16 +32,11 @@ const area = (backend: FakeBackend, caps = ALL_CAPABILITIES) =>
 	planSectionsArea(backend.transport, caps);
 
 describe("plan sections: reading", () => {
-	it("reads the list with the backend's version and what the app shows", async () => {
-		const backend = fakeBackend().on(
-			"GET",
-			PATH,
-			json(wire({ source: "panel" })),
-		);
+	it("reads the list with the backend's version", async () => {
+		const backend = fakeBackend().on("GET", PATH, json(wire()));
 
 		expect(await area(backend).get()).toMatchObject({
 			etag: ETAG,
-			source: "panel",
 			sections: [{ id: "s-1", planIds: ["C1", "C2"] }],
 		});
 	});
@@ -51,7 +45,7 @@ describe("plan sections: reading", () => {
 		const backend = fakeBackend().on(
 			"GET",
 			PATH,
-			json({ etag: null, sections: [], source: "code", updatedAtUtc: null }),
+			json({ etag: null, sections: [], updatedAtUtc: null }),
 		);
 
 		expect(await area(backend).get()).toEqual(blankPlanSections());

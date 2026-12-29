@@ -10,14 +10,11 @@ import { planSectionsIssues } from "@/domain/planSectionRules";
 import { copy, disagree, type MockKernel } from "./kernel";
 
 // The rows of the app's plans screen. Empty at first, as in Produkcja before
-// anyone saves them. Which rows "the app" shows is a control of the sample
-// data (account menu → "Dane testowe…"): in Produkcja it is a setting of the
-// backend that the panel cannot change.
+// anyone saves them.
 
 type StoredSections = PlanSections & { updatedAtUtc: string };
 
 interface Deps {
-	source(): PlanSections["source"];
 	challenges(): Challenge[];
 }
 
@@ -30,17 +27,11 @@ export function planSectionsApi(
 		() => [],
 		(document) => document.id,
 	);
-	/** As the backend: an empty list is never what the app is served. */
-	const served = (document: PlanSections): PlanSections =>
-		planSectionsSchema.parse({
-			...copy(document),
-			source: document.sections.length > 0 ? deps.source() : "code",
-		});
 
 	return {
 		async get() {
 			await kernel.reading();
-			return served(table.get(PLAN_SECTIONS_ID) ?? blankPlanSections());
+			return copy(table.get(PLAN_SECTIONS_ID) ?? blankPlanSections());
 		},
 		async save(document, options) {
 			await kernel.latency();
@@ -64,10 +55,9 @@ export function planSectionsApi(
 				planSectionsIssues(incoming.sections, {
 					plans: new Map(deps.challenges().map((c) => [c.id, c])),
 					stored: stored?.sections ?? [],
-					source: deps.source(),
 				}),
 			);
-			return served(kernel.store(table, { ...incoming, id: PLAN_SECTIONS_ID }));
+			return copy(kernel.store(table, { ...incoming, id: PLAN_SECTIONS_ID }));
 		},
 	};
 }

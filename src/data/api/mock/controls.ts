@@ -14,6 +14,8 @@ export interface MockControls {
 	maxLatencyMs: number;
 	/** The next save fails with a server error, then the flag clears. */
 	failNextSave: boolean;
+	/** Every list fails to load, until switched off. */
+	failLists: boolean;
 	/** The next save meets a concurrent change, then the flag clears. */
 	conflictNextSave: ForcedConflict | null;
 	/** Whose plan sections "the app" shows; a setting of the real backend. */
@@ -26,6 +28,7 @@ export const defaultMockControls: MockControls = {
 	minLatencyMs: 150,
 	maxLatencyMs: 400,
 	failNextSave: false,
+	failLists: false,
 	conflictNextSave: null,
 	planSectionsSource: "code",
 	dataset: "normal",

@@ -1,4 +1,3 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { type ApiIssue, errorMessage, isApiError } from "@/data/api/errors";
@@ -32,6 +31,8 @@ import {
 } from "@/domain/workoutRules";
 import { useConfig } from "@/features/config/useConfig";
 import { ContentField } from "@/features/content/ContentField";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import { MediaField } from "@/features/media/MediaField";
 import {
 	applyChange,
@@ -194,17 +195,21 @@ export function WorkoutEditor({
 	onClose,
 	onCreated,
 }: WorkoutEditorProps) {
-	const { data, isLoading } = useLiveQuery({
-		query: (q) => q.from({ workout: workoutsCollection }),
-	});
+	const { data, isLoading } = useRows(workoutsCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać treningów",
+		workoutsCollection,
+	);
 	const workout = workoutId
 		? (data?.find((item) => item.id === workoutId) ?? null)
 		: null;
 
-	if (workoutId && !workout) {
+	// A new one waits for the list too: what is created is added to it.
+	if (isLoading || (workoutId && !workout)) {
 		return (
 			<EditorPlaceholder
 				loading={isLoading}
+				failed={failed}
 				missingTitle="Nie ma takiego treningu"
 				missingText={`Trening ${workoutId} nie istnieje albo został usunięty na stałe.`}
 				onClose={onClose}
@@ -232,12 +237,13 @@ interface WorkoutFormProps {
 
 function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 	const config = useConfig().workouts;
-	const { data: badges, isLoading: loadingBadges } = useLiveQuery({
-		query: (q) => q.from({ badge: badgesCollection }),
-	});
-	const { data: challenges } = useLiveQuery({
-		query: (q) => q.from({ challenge: challengesCollection }),
-	});
+	const { data: badges, isLoading: loadingBadges } = useRows(badgesCollection);
+	const { data: challenges } = useRows(challengesCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać odznak i wyzwań",
+		badgesCollection,
+		challengesCollection,
+	);
 
 	const [base] = useState<NewWorkout>(() => workout ?? blankWorkout());
 	const form = useForm<FormValues>({ defaultValues: pickFields(base) });
@@ -431,6 +437,7 @@ function WorkoutForm({ workout, onClose, onCreated }: WorkoutFormProps) {
 			}
 		>
 			<div className="flex flex-col gap-5">
+				{failed}
 				<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 					<Controller
 						control={control}

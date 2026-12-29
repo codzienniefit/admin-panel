@@ -127,7 +127,7 @@ export function offersApi(kernel: MockKernel): ApiClient["offers"] {
 
 	return {
 		async list() {
-			await kernel.latency();
+			await kernel.reading();
 			return offerSchema.array().parse(copy([...table.values()]));
 		},
 		async create(offer) {

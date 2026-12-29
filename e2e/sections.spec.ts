@@ -46,6 +46,8 @@ test("sections are added, changed, put in another order and removed", async ({
 		page.getByText("Aplikacja pominie tę sekcję", { exact: false }),
 	).toBeVisible();
 
+	await expect(page.getByText("Niewidoczny w aplikacji: ukryty")).toBeVisible();
+
 	await page.getByRole("button", { name: "Zmień kolejność…" }).click();
 	const order = dialog(page, "Kolejność sekcji");
 	await order
@@ -147,4 +149,60 @@ test("a clash on the same section keeps the person's change until they choose", 
 	).toBeVisible();
 	await editor.getByRole("button", { name: "Nadpisz moimi zmianami" }).click();
 	await expect(cards(page)).toHaveText([/Moja/]);
+});
+
+test("the plans of a section are numbered cards, at most five in view; the order is changed in the editor", async ({
+	page,
+}) => {
+	await open(page, "/sections");
+	await page.getByRole("button", { name: "Nowa sekcja" }).first().click();
+	const editor = dialog(page, "Nowa sekcja");
+	await editor.getByRole("textbox", { name: /^Tytuł/ }).fill("[TEST] Długa");
+	for (let n = 0; n < 7; n++) await choose(editor, "Dodaj: Plany", /./);
+	await editor.getByRole("button", { name: "Dodaj sekcję" }).click();
+	await expect(editor).toBeHidden();
+
+	const row = page.getByRole("list", { name: "Plany w sekcji [TEST] Długa" });
+	const plans = row.getByRole("listitem");
+	const ids = () =>
+		plans.evaluateAll((cards) =>
+			cards.map((card) => card.querySelector("a")?.pathname.split("/").pop()),
+		);
+	await expect(plans).toHaveCount(7);
+	await expect(page.getByText("7 planów", { exact: true })).toBeVisible();
+	await expect(plans.nth(4)).toBeInViewport({ ratio: 1 });
+	await expect(plans.nth(5)).not.toBeInViewport();
+	await expect(plans.nth(6)).toContainText("7");
+
+	const before = await ids();
+	await expect(row.getByRole("button")).toHaveCount(0);
+	await page
+		.getByRole("button", { name: "Edytuj sekcję [TEST] Długa" })
+		.click();
+	const edited = dialog(page, "[TEST] Długa");
+	const down = edited.getByRole("button", { name: /^Przesuń niżej/ });
+	await down.nth(0).click();
+	await down.nth(1).click();
+	await edited.getByRole("button", { name: "Zapisz zmiany" }).click();
+	await expect(edited).toBeHidden();
+	// The row stays where it was: it does not follow the moved card.
+	await expect(
+		page.getByRole("button", { name: /^Wcześniejsze plany/ }),
+	).toBeDisabled();
+	const [first, second, third, ...rest] = before;
+	const after = [second, third, first, ...rest];
+	expect(await ids()).toEqual(after);
+
+	await page.getByRole("button", { name: /^Dalsze plany/ }).click();
+	await expect(
+		page.getByRole("button", { name: /^Dalsze plany/ }),
+	).toBeDisabled();
+	await expect(plans.nth(6)).toBeInViewport({ ratio: 1 });
+
+	// Saved, and a card opens its plan.
+	await page.reload();
+	await expect(plans).toHaveCount(7);
+	expect(await ids()).toEqual(after);
+	await plans.nth(0).getByRole("link").click();
+	await expect(page).toHaveURL(new RegExp(`/challenges/${second}$`));
 });

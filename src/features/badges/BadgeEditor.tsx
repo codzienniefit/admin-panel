@@ -1,4 +1,3 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -28,6 +27,8 @@ import {
 } from "@/domain/badgeRules";
 import { formatDateTime } from "@/domain/dates";
 import { useConfig } from "@/features/config/useConfig";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import { MediaField } from "@/features/media/MediaField";
 import {
 	applyChange,
@@ -153,9 +154,11 @@ interface BadgeEditorProps {
 }
 
 export function BadgeEditor({ badgeId, onClose, onOpen }: BadgeEditorProps) {
-	const { data, isLoading } = useLiveQuery({
-		query: (q) => q.from({ badge: badgesCollection }),
-	});
+	const { data, isLoading } = useRows(badgesCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać odznak",
+		badgesCollection,
+	);
 	const badge = badgeId
 		? (data?.find((item) => item.id === badgeId) ?? null)
 		: null;
@@ -163,11 +166,13 @@ export function BadgeEditor({ badgeId, onClose, onOpen }: BadgeEditorProps) {
 	// badge disappears does not read as "there is no such badge".
 	const [removing, setRemoving] = useState(false);
 
-	if (badgeId && !badge) {
+	// A new one waits for the list too: what is created is added to it.
+	if (isLoading || (badgeId && !badge)) {
 		if (removing) return null;
 		return (
 			<EditorPlaceholder
 				loading={isLoading}
+				failed={failed}
 				missingTitle="Nie ma takiej odznaki"
 				missingText="Ta odznaka nie istnieje albo została usunięta. Wybierz odznakę z listy."
 				onClose={onClose}
@@ -761,7 +766,9 @@ function BadgeForm({
 				{badge?.type === "normal" && (
 					<section aria-label="Przypisana do">
 						<h2 className="mb-2 text-sm font-semibold">Przypisana do</h2>
-						{!assignments.ready ? (
+						{assignments.failed ? (
+							assignments.failed
+						) : !assignments.ready ? (
 							<p className="text-sm text-muted">Wczytywanie…</p>
 						) : assigned.length === 0 ? (
 							<p className="text-sm text-muted">

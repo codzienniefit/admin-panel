@@ -1,8 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { errorMessage } from "@/data/api/errors";
-import { createChallenge } from "@/data/collections/challenges";
+import {
+	challengesCollection,
+	createChallenge,
+} from "@/data/collections/challenges";
 import { blankChallenge } from "@/data/schemas/challenge";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { TextField } from "@/ui/Field";
@@ -20,6 +25,13 @@ export function NewChallengePage({
 	const [weeks, setWeeks] = useState("4");
 	const [busy, setBusy] = useState(false);
 	const [problem, setProblem] = useState<string | null>(null);
+
+	// The new one is added to the list, so the list has to be there.
+	const { isLoading } = useRows(challengesCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać wyzwań",
+		challengesCollection,
+	);
 
 	const create = async () => {
 		if (!title.trim()) {
@@ -55,6 +67,7 @@ export function NewChallengePage({
 				← Wyzwania
 			</Link>
 			<h1 className="text-3xl font-semibold tracking-tight">Nowe wyzwanie</h1>
+			{failed}
 			<Card>
 				<form
 					// Our own messages, next to the fields, instead of the browser's.
@@ -91,7 +104,12 @@ export function NewChallengePage({
 						i datę premiery dodasz w kolejnym kroku.
 					</p>
 					<div className="flex justify-end gap-2">
-						<Button type="submit" variant="primary" size="md" disabled={busy}>
+						<Button
+							type="submit"
+							variant="primary"
+							size="md"
+							disabled={busy || isLoading}
+						>
 							{busy ? "Tworzenie…" : "Utwórz szkic"}
 						</Button>
 					</div>

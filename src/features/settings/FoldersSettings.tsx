@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { planningCollection } from "@/data/collections/planning";
+import { plannerSettingsCollection } from "@/data/collections/settings";
 import type { Folder } from "@/data/schemas/settings";
 import { plural } from "@/domain/text";
 import { trainingTypeIdsOf, useConfig } from "@/features/config/useConfig";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
 import { applySettingsChange } from "@/features/planner/planningActions";
 import { usePlanningById } from "@/features/planner/usePlanning";
 import { saveOrToast } from "@/features/saving/applyChange";
@@ -18,12 +21,18 @@ import { usePlannerSettings } from "./usePlannerSettings";
 /** Folders group challenges on the list. A challenge is in one folder or none. */
 export function FoldersSettings() {
 	const settings = usePlannerSettings();
+	const failed = useLoadFailed(
+		"Nie udało się wczytać ustawień",
+		plannerSettingsCollection,
+		planningCollection,
+	);
 	const config = useConfig().workouts;
 	const planningById = usePlanningById();
 	const [added, setAdded] = useState("");
 	const [renamed, setRenamed] = useState<Record<string, string>>({});
 	const [busy, setBusy] = useState(false);
 
+	if (failed) return failed;
 	if (!settings) return <Loading />;
 	const trainingTypeIds = trainingTypeIdsOf(config);
 	const inFolder = (folderId: string) =>

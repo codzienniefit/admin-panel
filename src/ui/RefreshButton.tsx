@@ -10,24 +10,6 @@ import { toast } from "./toast";
 /** What a list page needs to refetch everything it shows. */
 export type Refresh = () => Promise<unknown>;
 
-/** Refetches each of these collections, all at once. */
-export const refreshing =
-	(
-		...collections: ReadonlyArray<{
-			utils: {
-				refetch: (options: { throwOnError: true }) => Promise<unknown>;
-			};
-		}>
-	): Refresh =>
-	() =>
-		Promise.all(
-			collections.map((collection) =>
-				// Without it a refetch that failed ends like one that worked, and
-				// the old list would pass for the current one.
-				collection.utils.refetch({ throwOnError: true }),
-			),
-		);
-
 export function RefreshButton({ onRefresh }: { onRefresh: Refresh }) {
 	const [busy, setBusy] = useState(false);
 	return (

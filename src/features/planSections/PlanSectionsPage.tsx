@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { errorMessage } from "@/data/api/errors";
 import { challengesCollection } from "@/data/collections/challenges";
+import { refreshing } from "@/data/collections/loadFailure";
 import {
 	planSectionsCollection,
 	planSectionsSaver,
@@ -26,16 +26,13 @@ import { EmptyState } from "@/ui/EmptyState";
 import { Loading } from "@/ui/Loading";
 import { Notice } from "@/ui/Notice";
 import { Page } from "@/ui/Page";
-import { refreshing } from "@/ui/RefreshButton";
-import { StatusBadge } from "@/ui/StatusBadge";
-import { Tag } from "@/ui/Tag";
-import { attempt, whileBusy } from "@/ui/tasks";
+import { whileBusy } from "@/ui/tasks";
+import { PlanRow } from "./PlanRow";
 import { SectionOrderDialog } from "./SectionOrderDialog";
 import {
 	applySectionsChange,
-	loadPlanSectionsAgain,
 	usePlanSections,
-	usePlanSectionsFailure,
+	usePlanSectionsFailed,
 } from "./usePlanSections";
 
 interface PlanSectionsPageProps {
@@ -43,39 +40,10 @@ interface PlanSectionsPageProps {
 	onCreate: () => void;
 }
 
-const TITLE = "Sekcje planów";
-
 /** The rows of the app's plans screen, in the order the app shows them. */
-export function PlanSectionsPage(props: PlanSectionsPageProps) {
-	const failure = usePlanSectionsFailure();
-	return failure ? (
-		<LoadFailed error={failure} />
-	) : (
-		<PlanSectionsList {...props} />
-	);
-}
-
-function LoadFailed({ error }: { error: Error }) {
-	return (
-		<Page title={TITLE}>
-			<Notice
-				tone="red"
-				role="alert"
-				title="Nie udało się wczytać sekcji"
-				actions={
-					<Button onClick={() => void attempt(loadPlanSectionsAgain)}>
-						Spróbuj ponownie
-					</Button>
-				}
-			>
-				{errorMessage(error, "Sprawdź połączenie i spróbuj jeszcze raz.")}
-			</Notice>
-		</Page>
-	);
-}
-
-function PlanSectionsList({ onOpen, onCreate }: PlanSectionsPageProps) {
+export function PlanSectionsPage({ onOpen, onCreate }: PlanSectionsPageProps) {
 	const data = usePlanSections();
+	const failed = usePlanSectionsFailed();
 	const [ordering, setOrdering] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const sections = data?.document.sections ?? [];
@@ -109,7 +77,7 @@ function PlanSectionsList({ onOpen, onCreate }: PlanSectionsPageProps) {
 
 	return (
 		<Page
-			title={TITLE}
+			title="Sekcje planów"
 			description="Poziome rzędy na ekranie planów w aplikacji: jakie są, w jakiej kolejności i które plany pokazują."
 			onRefresh={refreshing(planSectionsCollection, challengesCollection)}
 			action={
@@ -123,7 +91,9 @@ function PlanSectionsList({ onOpen, onCreate }: PlanSectionsPageProps) {
 				</Button>
 			}
 		>
-			{!data ? (
+			{failed ? (
+				failed
+			) : !data ? (
 				<Loading />
 			) : (
 				<div className="flex flex-col gap-4">
@@ -216,7 +186,7 @@ function SectionCard({
 	onEdit,
 	onRemove,
 }: SectionCardProps) {
-	const shown = shownPlans(section, plans).length;
+	const nothingShown = shownPlans(section, plans).length === 0;
 	return (
 		<Card className="flex flex-col gap-3">
 			<div className="flex flex-wrap items-start gap-3">
@@ -251,30 +221,15 @@ function SectionCard({
 					</Button>
 				</div>
 			</div>
-			<ol
-				aria-label={`Plany w sekcji ${section.title}`}
-				className="flex flex-col gap-1.5 text-sm"
-			>
-				{section.planIds.map((id) => {
-					const plan = plans.get(id);
-					return (
-						<li key={id} className="flex flex-wrap items-center gap-2">
-							<span className="min-w-0 [overflow-wrap:anywhere]">
-								{plan?.title ?? "Plan, którego już nie ma"}
-							</span>
-							{plan && plan.status !== "published" && (
-								<StatusBadge status={plan.status} />
-							)}
-							{plan?.liveAtUtc && <Tag tone="red">Wyzwanie z premierą</Tag>}
-						</li>
-					);
-				})}
-			</ol>
-			{shown < section.planIds.length && (
-				<p className="text-xs text-muted">
-					{shown === 0
-						? "Aplikacja pominie tę sekcję: żaden z jej planów nie jest opublikowany."
-						: `Aplikacja pokaże ${shown} z ${section.planIds.length}: tylko opublikowane plany.`}
+			<PlanRow
+				label={`Plany w sekcji ${section.title}`}
+				planIds={section.planIds}
+				plans={plans}
+			/>
+			{nothingShown && (
+				<p className="text-sm text-subtle">
+					<span aria-hidden="true">⚠️</span> Aplikacja pominie tę sekcję: żaden z
+					jej planów nie jest w niej widoczny.
 				</p>
 			)}
 		</Card>

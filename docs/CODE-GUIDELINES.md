@@ -105,6 +105,7 @@ the loading mark (`<Loading />`) or disable the action until then.
   | Job | Use |
   |---|---|
   | A list screen: heading, main button, filters, count | `ListPage`, `SearchInput` |
+  | Reading a list, and saying that it did not load | `useRows`, `useLoadFailed` (`features/loading/`) |
   | "This part is still loading" | `Loading` (`ui/Loading.tsx`): draws nothing itself, the page shows one spinner |
   | One file from the media library: pick, upload from the computer, or drop | `MediaField` in a form, `MediaSlot` elsewhere |
   | A picture from the media library | `MediaImage` |

@@ -15,6 +15,8 @@ interface ListPageProps {
 	summary?: string;
 	/** True until the list has arrived. */
 	loading: boolean;
+	/** Says that the list could not be loaded; shown instead of it. */
+	failed?: ReactNode;
 	/** The list itself, usually a Table with its own empty state. */
 	children: ReactNode;
 }
@@ -34,6 +36,7 @@ export function ListPage({
 	filters,
 	summary,
 	loading,
+	failed,
 	children,
 }: ListPageProps) {
 	const showLoading = useDelayedLoading(loading);
@@ -41,21 +44,23 @@ export function ListPage({
 	return (
 		<Page title={title} action={action} onRefresh={onRefresh}>
 			{filters && <div className="mb-3 flex flex-wrap gap-2">{filters}</div>}
-			{summary !== undefined && (
+			{summary !== undefined && !failed && (
 				<p className="mb-3 text-xs text-muted">
 					{loading ? "Wczytywanie…" : summary}
 				</p>
 			)}
 
-			{loading
-				? showLoading && (
-						<div className="flex flex-col gap-2">
-							{[1, 2, 3, 4, 5, 6].map((n) => (
-								<Loading key={n} />
-							))}
-						</div>
-					)
-				: children}
+			{failed
+				? failed
+				: loading
+					? showLoading && (
+							<div className="flex flex-col gap-2">
+								{[1, 2, 3, 4, 5, 6].map((n) => (
+									<Loading key={n} />
+								))}
+							</div>
+						)
+					: children}
 		</Page>
 	);
 }

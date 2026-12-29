@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { planningCollection } from "@/data/collections/planning";
+import { plannerSettingsCollection } from "@/data/collections/settings";
 import type { PlanType } from "@/data/schemas/planning";
 import { plural } from "@/domain/text";
 import { trainingTypeIdsOf, useConfig } from "@/features/config/useConfig";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
 import { applySettingsChange } from "@/features/planner/planningActions";
 import { usePlanningById } from "@/features/planner/usePlanning";
 import { saveOrToast, settleChange } from "@/features/saving/applyChange";
@@ -18,10 +21,16 @@ import { usePlannerSettings } from "./usePlannerSettings";
 /** The kinds of plan the team uses, each with the rules its weeks must meet. */
 export function PlanTypesSettings() {
 	const settings = usePlannerSettings();
+	const failed = useLoadFailed(
+		"Nie udało się wczytać ustawień",
+		plannerSettingsCollection,
+		planningCollection,
+	);
 	const config = useConfig().workouts;
 	const planningById = usePlanningById();
 	const [editing, setEditing] = useState<PlanType | "new" | null>(null);
 
+	if (failed) return failed;
 	if (!settings) return <Loading />;
 	const trainingTypeIds = trainingTypeIdsOf(config);
 	const usedBy = (planTypeId: string) =>

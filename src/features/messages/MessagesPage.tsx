@@ -1,4 +1,4 @@
-import { useLiveQuery } from "@tanstack/react-db";
+import { refreshing } from "@/data/collections/loadFailure";
 import { messagesCollection } from "@/data/collections/messages";
 import type { Message, MessageStatus } from "@/data/schemas/message";
 import { contentExcerpt } from "@/domain/contentBlocks";
@@ -10,10 +10,11 @@ import {
 } from "@/domain/messageFilters";
 import { plural } from "@/domain/text";
 import { useConfig } from "@/features/config/useConfig";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import { Button } from "@/ui/Button";
 import { EmptyState } from "@/ui/EmptyState";
 import { ListPage, SearchInput } from "@/ui/ListPage";
-import { refreshing } from "@/ui/RefreshButton";
 import { Select, type SelectOption } from "@/ui/Select";
 import { type Column, Table } from "@/ui/Table";
 import { Tag } from "@/ui/Tag";
@@ -45,9 +46,11 @@ export function MessagesPage({
 }: MessagesPageProps) {
 	const { draftMessageStates: states, draftMessageTargetGroups: groups } =
 		useConfig().internal;
-	const { data, isLoading } = useLiveQuery({
-		query: (q) => q.from({ message: messagesCollection }),
-	});
+	const { data, isLoading } = useRows(messagesCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać wiadomości",
+		messagesCollection,
+	);
 
 	const messages = filterMessages(data ?? [], filters);
 	const change = onFiltersChange;
@@ -194,6 +197,7 @@ export function MessagesPage({
 					: plural(messages.length, "wiadomość", "wiadomości", "wiadomości")
 			}
 			loading={isLoading}
+			failed={failed}
 		>
 			<Table
 				columns={columns}

@@ -14,10 +14,15 @@ import {
 //   2. A fixed "today", so screens that depend on the date (the calendar,
 //      "premiere in N days") give the same result on any day.
 //   3. No errors in the browser console: a broken screen fails the test even
-//      when the thing being clicked still works.
+//      when the thing being clicked still works. Tests that make loading
+//      fail on purpose say so (`breaksLoading`).
 
 /** The day every test runs on: two days after the sample data's "now". */
 export const TODAY = new Date("2026-11-12T10:00:00+01:00");
+
+/** What the library logs about a list that did not load. */
+const LOAD_FAILURE =
+	/^(\[QueryCollection\] Error observing query \w+: ApiError: Symulowany błąd serwera|TanStack DB error 260 )/;
 
 const isLocal = (url: URL) =>
 	url.protocol === "data:" ||
@@ -25,9 +30,14 @@ const isLocal = (url: URL) =>
 	url.hostname === "localhost" ||
 	url.hostname === "127.0.0.1";
 
-export const test = base.extend<{ rules: undefined }>({
+export const test = base.extend<{
+	rules: undefined;
+	/** For tests that make lists fail to load ("Listy się nie wczytują"). */
+	breaksLoading: boolean;
+}>({
+	breaksLoading: [false, { option: true }],
 	rules: [
-		async ({ context, page }, use) => {
+		async ({ context, page, breaksLoading }, use) => {
 			const outside: string[] = [];
 			await context.route(
 				(url) => !isLocal(url),
@@ -40,7 +50,9 @@ export const test = base.extend<{ rules: undefined }>({
 			const errors: string[] = [];
 			page.on("pageerror", (error) => errors.push(error.message));
 			page.on("console", (message) => {
-				if (message.type() === "error") errors.push(message.text());
+				if (message.type() !== "error") return;
+				if (breaksLoading && LOAD_FAILURE.test(message.text())) return;
+				errors.push(message.text());
 			});
 
 			await page.clock.setFixedTime(TODAY);

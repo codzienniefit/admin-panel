@@ -79,6 +79,14 @@ export function SampleDataDialog({
 						mockControls.set((c) => ({ ...c, failNextSave: next }))
 					}
 				/>
+				<Switch
+					label="Listy się nie wczytują"
+					hint="Działa, dopóki tego nie wyłączysz. Lista już wczytana zostaje na ekranie."
+					checked={controls.failLists}
+					onChange={(next) =>
+						mockControls.set((c) => ({ ...c, failLists: next }))
+					}
+				/>
 				<Field
 					label="Następny zapis trafia na cudzą zmianę"
 					hint="Działa na jeden zapis."

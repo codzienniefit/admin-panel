@@ -1,4 +1,3 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { useQuery } from "@tanstack/react-query";
 import { type KeyboardEvent, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -23,6 +22,8 @@ import {
 	offerIssues,
 	offerState,
 } from "@/domain/offerRules";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import {
 	applyChange,
 	editedFields,
@@ -171,17 +172,18 @@ interface OfferEditorProps {
 }
 
 export function OfferEditor({ offerId, onClose, onOpen }: OfferEditorProps) {
-	const { data, isLoading } = useLiveQuery({
-		query: (q) => q.from({ offer: offersCollection }),
-	});
+	const { data, isLoading } = useRows(offersCollection);
+	const failed = useLoadFailed("Nie udało się wczytać ofert", offersCollection);
 	const offer = offerId
 		? (data?.find((item) => item.id === offerId) ?? null)
 		: null;
 
-	if (offerId && !offer) {
+	// A new one waits for the list too: what is created is added to it.
+	if (isLoading || (offerId && !offer)) {
 		return (
 			<EditorPlaceholder
 				loading={isLoading}
+				failed={failed}
 				missingTitle="Nie ma takiej oferty"
 				missingText="Ta oferta nie istnieje. Wybierz ofertę z listy."
 				onClose={onClose}

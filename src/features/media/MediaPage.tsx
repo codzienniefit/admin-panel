@@ -1,6 +1,6 @@
+import { refreshing } from "@/data/collections/loadFailure";
 import { mediaCollection } from "@/data/collections/media";
 import { Page } from "@/ui/Page";
-import { refreshing } from "@/ui/RefreshButton";
 import { MediaBrowser } from "./MediaBrowser";
 
 interface MediaPageProps {

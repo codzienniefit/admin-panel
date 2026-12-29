@@ -1,6 +1,7 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { challengesCollection } from "@/data/collections/challenges";
+import { refreshing } from "@/data/collections/loadFailure";
 import { planningCollection } from "@/data/collections/planning";
+import { plannerSettingsCollection } from "@/data/collections/settings";
 import type { Challenge, ContentStatus } from "@/data/schemas/challenge";
 import { challengeDeepLink } from "@/domain/appCard";
 import {
@@ -17,6 +18,8 @@ import {
 import { formatDate, formatTime } from "@/domain/dates";
 import { plural } from "@/domain/text";
 import { useConfig } from "@/features/config/useConfig";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import { RowHeading } from "@/features/media/ListThumbnail";
 import { usePlanningById } from "@/features/planner/usePlanning";
 import { usePlannerSettings } from "@/features/settings/usePlannerSettings";
@@ -26,7 +29,6 @@ import { STATUS_META } from "@/ui/enums";
 import { SearchInput } from "@/ui/ListPage";
 import { Loading, useDelayedLoading } from "@/ui/Loading";
 import { Page } from "@/ui/Page";
-import { refreshing } from "@/ui/RefreshButton";
 import { Segmented } from "@/ui/Segmented";
 import { Select, type SelectOption } from "@/ui/Select";
 import { StatusBadge } from "@/ui/StatusBadge";
@@ -79,9 +81,16 @@ export function ChallengesPage({
 	onCreate,
 }: ChallengesPageProps) {
 	const promotedId = useConfig().internal.promotedChallengeId;
-	const { data, isLoading } = useLiveQuery({
-		query: (q) => q.from({ challenge: challengesCollection }),
-	});
+	const { data, isLoading } = useRows(challengesCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać wyzwań",
+		challengesCollection,
+	);
+	const foldersFailed = useLoadFailed(
+		"Nie udało się wczytać folderów",
+		planningCollection,
+		plannerSettingsCollection,
+	);
 	const showLoading = useDelayedLoading(isLoading);
 
 	const planningById = usePlanningById();
@@ -188,11 +197,10 @@ export function ChallengesPage({
 			}
 		>
 			<div className="mb-4">
-				<PromotedChallenge
-					// Start again from the saved value when it changes.
-					key={promotedId ?? "none"}
-					challenges={all}
-				/>
+				{/* Starts again from the saved value when it changes. */}
+				{!failed && (
+					<PromotedChallenge key={promotedId ?? "none"} challenges={all} />
+				)}
 			</div>
 
 			<div className="mb-3 flex flex-wrap gap-2">
@@ -255,15 +263,20 @@ export function ChallengesPage({
 				/>
 			</div>
 
+			{!failed && foldersFailed && <div className="mb-3">{foldersFailed}</div>}
 			<p className="mb-3 text-xs text-muted">
-				{isLoading
-					? "Wczytywanie…"
-					: filters.status === "deleted"
-						? `${challenges.length} w koszu`
-						: plural(challenges.length, "pozycja", "pozycje", "pozycji")}
+				{failed
+					? null
+					: isLoading
+						? "Wczytywanie…"
+						: filters.status === "deleted"
+							? `${challenges.length} w koszu`
+							: plural(challenges.length, "pozycja", "pozycje", "pozycji")}
 			</p>
 
-			{isLoading ? (
+			{failed ? (
+				failed
+			) : isLoading ? (
 				showLoading && (
 					<div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
 						{[1, 2, 3, 4].map((n) => (

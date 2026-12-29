@@ -1,5 +1,5 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { badgesCollection } from "@/data/collections/badges";
+import { refreshing } from "@/data/collections/loadFailure";
 import type { Badge } from "@/data/schemas/badge";
 import {
 	type BadgeFilters,
@@ -11,10 +11,11 @@ import { badgeSummary } from "@/domain/badgeRules";
 import { formatDate } from "@/domain/dates";
 import { plural } from "@/domain/text";
 import { useConfig } from "@/features/config/useConfig";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import { Button } from "@/ui/Button";
 import { EmptyState } from "@/ui/EmptyState";
 import { ListPage, SearchInput } from "@/ui/ListPage";
-import { refreshing } from "@/ui/RefreshButton";
 import { Select, type SelectOption } from "@/ui/Select";
 import { type Column, Table } from "@/ui/Table";
 import { Tag } from "@/ui/Tag";
@@ -50,9 +51,11 @@ export function BadgesPage({
 	onCreate,
 }: BadgesPageProps) {
 	const { badgeTypes, badgeSections } = useConfig().internal;
-	const { data, isLoading } = useLiveQuery({
-		query: (q) => q.from({ badge: badgesCollection }),
-	});
+	const { data, isLoading } = useRows(badgesCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać odznak",
+		badgesCollection,
+	);
 	const assignments = useBadgeAssignments();
 
 	const badges = filterBadges(data ?? [], filters);
@@ -201,7 +204,9 @@ export function BadgesPage({
 			}
 			summary={plural(badges.length, "odznaka", "odznaki", "odznak")}
 			loading={isLoading}
+			failed={failed}
 		>
+			{assignments.failed && <div className="mb-3">{assignments.failed}</div>}
 			<Table
 				columns={columns}
 				rows={badges}

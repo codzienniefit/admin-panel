@@ -1,4 +1,3 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { Link, Outlet, useParams } from "@tanstack/react-router";
 import {
 	challengeSaver,
@@ -8,6 +7,8 @@ import type { Challenge } from "@/data/schemas/challenge";
 import { challengeKind, KIND_LABELS } from "@/domain/challengeRules";
 import { formatDateTime } from "@/domain/dates";
 import { restoreStatusFor } from "@/domain/statusRules";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import { usePlanning } from "@/features/planner/usePlanning";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
 import { useJsonPreview } from "@/features/saving/JsonPreview";
@@ -38,13 +39,16 @@ export function describeChallengeConflict(location: string): string {
 
 /** The frame of one challenge: title, status, actions, and its tabs. */
 export function ChallengeLayout({ challengeId }: { challengeId: string }) {
-	const { data, isLoading } = useLiveQuery({
-		query: (q) => q.from({ challenge: challengesCollection }),
-	});
+	const { data, isLoading } = useRows(challengesCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać wyzwania",
+		challengesCollection,
+	);
 	const showLoading = useDelayedLoading(isLoading);
 	const challenge = data?.find((item) => item.id === challengeId);
 
 	if (!challenge) {
+		if (failed) return <div className="mx-auto max-w-2xl">{failed}</div>;
 		if (isLoading) {
 			return showLoading ? (
 				<div className="mx-auto max-w-6xl">
@@ -200,7 +204,8 @@ function Loaded({ challenge }: { challenge: Challenge }) {
 
 			{/* Every tab checks the challenge against the rules and keeps notes in
 			    its planning document: no tab before those have loaded. */}
-			{ready ? <Outlet /> : <Loading />}
+			{rules.failed}
+			{ready ? <Outlet /> : !rules.failed && <Loading />}
 			{json.dialog}
 		</div>
 	);

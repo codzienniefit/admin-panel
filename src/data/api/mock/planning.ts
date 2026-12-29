@@ -78,7 +78,7 @@ export function planningApi(
 
 	return {
 		async list() {
-			await kernel.latency();
+			await kernel.reading();
 			return planningSchema
 				.array()
 				.parse(

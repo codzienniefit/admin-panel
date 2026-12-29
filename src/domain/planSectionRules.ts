@@ -32,6 +32,23 @@ export interface PlanInfo {
 export const canBeInSection = (plan: PlanInfo): boolean =>
 	!plan.liveAtUtc && plan.status !== "deleted";
 
+const NOT_SHOWN_STATUS: Record<ContentStatus, string | null> = {
+	published: null,
+	draft: "szkic",
+	hidden: "ukryty",
+	deleted: "w koszu",
+};
+
+/**
+ * Why the app leaves a plan out of its section; null when it shows it.
+ * Undefined: the section names a plan that no longer exists.
+ */
+export function whyNotShown(plan: PlanInfo | undefined): string | null {
+	if (!plan) return "nie ma już takiego planu";
+	if (plan.liveAtUtc) return "wyzwanie z premierą";
+	return NOT_SHOWN_STATUS[plan.status];
+}
+
 /** The plans of a section the app shows now, in order. */
 export const shownPlans = (
 	section: Pick<PlanSection, "planIds">,
@@ -39,7 +56,7 @@ export const shownPlans = (
 ): PlanInfo[] =>
 	section.planIds.flatMap((id) => {
 		const plan = plans.get(id);
-		return plan && !plan.liveAtUtc && plan.status === "published" ? [plan] : [];
+		return plan && whyNotShown(plan) === null ? [plan] : [];
 	});
 
 export interface PlanSectionsContext {

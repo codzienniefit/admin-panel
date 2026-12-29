@@ -1,4 +1,4 @@
-import { useLiveQuery } from "@tanstack/react-db";
+import { refreshing } from "@/data/collections/loadFailure";
 import { workoutsCollection } from "@/data/collections/workouts";
 import type { ContentStatus } from "@/data/schemas/challenge";
 import type { Workout } from "@/data/schemas/workout";
@@ -12,6 +12,8 @@ import {
 	type WorkoutSort,
 } from "@/domain/workoutFilters";
 import { optionTitles, useConfig } from "@/features/config/useConfig";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import { RowHeading } from "@/features/media/ListThumbnail";
 import { Button } from "@/ui/Button";
 import { EmptyState } from "@/ui/EmptyState";
@@ -22,7 +24,6 @@ import {
 	trainingTypeMeta,
 } from "@/ui/enums";
 import { ListPage, SearchInput } from "@/ui/ListPage";
-import { refreshing } from "@/ui/RefreshButton";
 import { Select, type SelectOption } from "@/ui/Select";
 import { StatusBadge } from "@/ui/StatusBadge";
 import { type Column, Table } from "@/ui/Table";
@@ -62,9 +63,11 @@ export function WorkoutsPage({
 	onCreate,
 }: WorkoutsPageProps) {
 	const config = useConfig().workouts;
-	const { data, isLoading } = useLiveQuery({
-		query: (q) => q.from({ workout: workoutsCollection }),
-	});
+	const { data, isLoading } = useRows(workoutsCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać treningów",
+		workoutsCollection,
+	);
 
 	// Every workout that matches, never a first page of them: what the filters
 	// find is what is on screen.
@@ -194,6 +197,7 @@ export function WorkoutsPage({
 				</Button>
 			}
 			loading={isLoading}
+			failed={failed}
 			summary={
 				filters.status === "deleted"
 					? `${workouts.length} w koszu`

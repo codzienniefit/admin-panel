@@ -1,14 +1,15 @@
-import { useLiveQuery } from "@tanstack/react-db";
+import { refreshing } from "@/data/collections/loadFailure";
 import { offersCollection } from "@/data/collections/offers";
 import type { Offer } from "@/data/schemas/offer";
 import { formatDateTime } from "@/domain/dates";
 import type { OfferState } from "@/domain/offerRules";
 import { offerState } from "@/domain/offerRules";
 import { plural } from "@/domain/text";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import { Button } from "@/ui/Button";
 import { EmptyState } from "@/ui/EmptyState";
 import { ListPage, SearchInput } from "@/ui/ListPage";
-import { refreshing } from "@/ui/RefreshButton";
 import { Select, type SelectOption } from "@/ui/Select";
 import { type Column, Table } from "@/ui/Table";
 import { Tag } from "@/ui/Tag";
@@ -49,9 +50,8 @@ export function OffersPage({
 	onOpen,
 	onCreate,
 }: OffersPageProps) {
-	const { data, isLoading } = useLiveQuery({
-		query: (q) => q.from({ offer: offersCollection }),
-	});
+	const { data, isLoading } = useRows(offersCollection);
+	const failed = useLoadFailed("Nie udało się wczytać ofert", offersCollection);
 	const now = new Date().toISOString();
 	const offers = filterOffers(data ?? [], filters, now);
 	const filtered = Boolean(filters.q || filters.state);
@@ -128,6 +128,7 @@ export function OffersPage({
 			}
 			summary={plural(offers.length, "oferta", "oferty", "ofert")}
 			loading={isLoading}
+			failed={failed}
 		>
 			<Table
 				columns={columns}

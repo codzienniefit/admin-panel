@@ -1,7 +1,8 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { challengesCollection } from "@/data/collections/challenges";
 import { workoutsCollection } from "@/data/collections/workouts";
 import { assignmentsByBadge, type BadgeAssignment } from "@/domain/badgeRules";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 
 const NONE: readonly BadgeAssignment[] = [];
 
@@ -11,14 +12,19 @@ const NONE: readonly BadgeAssignment[] = [];
  * changes.
  */
 export function useBadgeAssignments() {
-	const { data: workouts, isLoading: loadingWorkouts } = useLiveQuery({
-		query: (q) => q.from({ workout: workoutsCollection }),
-	});
-	const { data: challenges, isLoading: loadingChallenges } = useLiveQuery({
-		query: (q) => q.from({ challenge: challengesCollection }),
-	});
+	const { data: workouts, isLoading: loadingWorkouts } =
+		useRows(workoutsCollection);
+	const { data: challenges, isLoading: loadingChallenges } =
+		useRows(challengesCollection);
+	const failed = useLoadFailed(
+		"Nie udało się sprawdzić, gdzie są przypisane odznaki",
+		workoutsCollection,
+		challengesCollection,
+	);
 	const byBadge = assignmentsByBadge(workouts ?? [], challenges ?? []);
 	return {
+		/** Says that one of the lists could not be loaded. */
+		failed,
 		/** False until both lists have arrived; "unassigned" is not known yet. */
 		ready: !loadingWorkouts && !loadingChallenges,
 		of: (badgeId: string): readonly BadgeAssignment[] =>

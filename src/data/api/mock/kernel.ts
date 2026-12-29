@@ -130,6 +130,14 @@ export function createKernel(options: MockApiOptions = {}) {
 		await sleep(minLatencyMs + Math.random() * span);
 	}
 
+	/** What reading a list starts with: the wait, and a failure if asked for. */
+	async function reading() {
+		await latency();
+		if (controls.get().failLists) {
+			throw new ApiError("server", "Symulowany błąd serwera");
+		}
+	}
+
 	function takeFailure() {
 		if (!controls.get().failNextSave) return;
 		controls.set((c) => ({ ...c, failNextSave: false }));
@@ -191,6 +199,7 @@ export function createKernel(options: MockApiOptions = {}) {
 		slot,
 		table,
 		latency,
+		reading,
 		takeFailure,
 		takeConcurrentChange,
 		checkEtag,

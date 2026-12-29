@@ -1,4 +1,3 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { type ApiIssue, failureText, isApiError } from "@/data/api/errors";
@@ -28,6 +27,8 @@ import {
 } from "@/domain/messageRules";
 import { useConfig } from "@/features/config/useConfig";
 import { ContentField } from "@/features/content/ContentField";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import {
 	applyChange,
 	editedFields,
@@ -111,9 +112,11 @@ export function MessageEditor({
 	onClose,
 	onOpen,
 }: MessageEditorProps) {
-	const { data, isLoading } = useLiveQuery({
-		query: (q) => q.from({ message: messagesCollection }),
-	});
+	const { data, isLoading } = useRows(messagesCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać wiadomości",
+		messagesCollection,
+	);
 	const message = messageId
 		? (data?.find((item) => item.id === messageId) ?? null)
 		: null;
@@ -124,6 +127,7 @@ export function MessageEditor({
 		return (
 			<EditorPlaceholder
 				loading={isLoading}
+				failed={failed}
 				missingTitle="Nie ma takiej wiadomości"
 				missingText="Ta wiadomość nie istnieje. Sprawdź adres albo wybierz wiadomość z listy."
 				onClose={onClose}
@@ -679,9 +683,11 @@ function GroupValueField({
 	disabled,
 }: GroupValueFieldProps) {
 	const forChallenge = /challenge/i.test(kind);
-	const { data: challenges } = useLiveQuery({
-		query: (q) => q.from({ challenge: challengesCollection }),
-	});
+	const { data: challenges } = useRows(challengesCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać wyzwań",
+		challengesCollection,
+	);
 
 	if (!forChallenge) {
 		return (
@@ -695,6 +701,7 @@ function GroupValueField({
 			/>
 		);
 	}
+	if (failed) return failed;
 	return (
 		<Field
 			label="Wyzwanie"

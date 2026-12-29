@@ -63,7 +63,7 @@ export function messagesApi(kernel: MockKernel): ApiClient["messages"] {
 
 	return {
 		async list() {
-			await kernel.latency();
+			await kernel.reading();
 			return messageSchema.array().parse(copy([...table.values()]));
 		},
 		async create(message) {

@@ -49,7 +49,7 @@ import {
 	issuesAfter,
 	type PlanSectionsData,
 	usePlanSections,
-	usePlanSectionsFailure,
+	usePlanSectionsFailed,
 } from "./usePlanSections";
 
 interface SectionEditorProps {
@@ -58,20 +58,16 @@ interface SectionEditorProps {
 	onClose: () => void;
 }
 
-export function SectionEditor(props: SectionEditorProps) {
-	const failure = usePlanSectionsFailure();
-	// The page under this says so, and has the button to try again.
-	return failure ? null : <LoadedSectionEditor {...props} />;
-}
-
-function LoadedSectionEditor({ sectionId, onClose }: SectionEditorProps) {
+export function SectionEditor({ sectionId, onClose }: SectionEditorProps) {
 	const data = usePlanSections();
+	const failed = usePlanSectionsFailed();
 	const section = data?.document.sections.find((item) => item.id === sectionId);
 
 	if (!data || (sectionId && !section)) {
 		return (
 			<EditorPlaceholder
 				loading={!data}
+				failed={failed}
 				missingTitle="Nie ma takiej sekcji"
 				missingText="Ta sekcja nie istnieje albo ktoś ją usunął. Wybierz sekcję z listy."
 				onClose={onClose}

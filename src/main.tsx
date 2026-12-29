@@ -7,7 +7,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { keepsScroll } from "./domain/scrollKeeping";
 import { routeTree } from "./routeTree.gen";
-import { ErrorScreen } from "./ui/ErrorScreen";
+import { RouteError } from "./ui/RouteError";
 import "./styles/app.css";
 
 // Decided as each move starts, from where it comes and where it goes; read
@@ -23,9 +23,7 @@ const router = createRouter({
 	// Hovering or touching a link loads its route before the click lands.
 	defaultPreload: "intent",
 	// No screen ever shows a raw error: every route falls back to this.
-	defaultErrorComponent: ({ error, reset }) => (
-		<ErrorScreen error={error} onRetry={reset} />
-	),
+	defaultErrorComponent: RouteError,
 });
 
 const screensOf = (location: ParsedLocation): string[] =>

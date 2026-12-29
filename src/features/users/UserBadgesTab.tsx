@@ -1,4 +1,3 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { useState } from "react";
 import {
 	type ApiIssue,
@@ -21,6 +20,8 @@ import {
 import { BadgeImage } from "@/features/badges/BadgeImage";
 import { SPECIAL_CATEGORY_LABELS } from "@/features/badges/badgeMeta";
 import { useConfig } from "@/features/config/useConfig";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import { Button } from "@/ui/Button";
 import { Card } from "@/ui/Card";
 import { confirm } from "@/ui/confirm";
@@ -62,9 +63,12 @@ function problemsOf(error: unknown): ApiIssue[] {
 export function UserBadgesTab({ uid, person }: UserBadgesTabProps) {
 	const { badgeSections } = useConfig().internal;
 	const held = useUserBadges(uid);
-	const { data: definitions, isLoading: loadingDefinitions } = useLiveQuery({
-		query: (q) => q.from({ badge: badgesCollection }),
-	});
+	const { data: definitions, isLoading: loadingDefinitions } =
+		useRows(badgesCollection);
+	const failed = useLoadFailed(
+		"Nie udało się wczytać odznak",
+		badgesCollection,
+	);
 	const loading = held.isLoading || loadingDefinitions;
 	const showLoading = useDelayedLoading(loading);
 
@@ -75,6 +79,7 @@ export function UserBadgesTab({ uid, person }: UserBadgesTabProps) {
 		issues: readonly ApiIssue[];
 	} | null>(null);
 
+	if (failed) return failed;
 	if (loading) {
 		return showLoading ? (
 			<div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">

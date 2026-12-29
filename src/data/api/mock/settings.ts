@@ -51,7 +51,7 @@ export function settingsApi(kernel: MockKernel): ApiClient["settings"] {
 
 	return {
 		async planner() {
-			await kernel.latency();
+			await kernel.reading();
 			return plannerSettingsSchema.parse(copy(current()));
 		},
 		async savePlanner(settings, options) {

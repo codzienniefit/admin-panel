@@ -1,10 +1,10 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { useState } from "react";
 import { errorMessage } from "@/data/api/errors";
 import { createWorkout, workoutsCollection } from "@/data/collections/workouts";
 import { blankWorkout } from "@/data/schemas/workout";
 import { searchWorkouts } from "@/domain/workoutSearch";
 import { useConfig } from "@/features/config/useConfig";
+import { useRows } from "@/features/loading/useRows";
 import { ListThumbnail } from "@/features/media/ListThumbnail";
 import { appCardPreview } from "@/features/workouts/WorkoutAppCard";
 import { Button } from "@/ui/Button";
@@ -51,9 +51,7 @@ export function AddWorkoutDialog({
 	replacing,
 }: AddWorkoutDialogProps) {
 	const config = useConfig().workouts;
-	const { data: workouts } = useLiveQuery({
-		query: (q) => q.from({ workout: workoutsCollection }),
-	});
+	const { data: workouts } = useRows(workoutsCollection);
 	const [query, setQuery] = useState("");
 	const [byDuration, setByDuration] = useState(false);
 	const [minMinutes, setMinMinutes] = useState(String(DEFAULT_MIN));

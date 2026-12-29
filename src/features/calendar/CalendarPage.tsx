@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { challengesCollection } from "@/data/collections/challenges";
+import { refreshing } from "@/data/collections/loadFailure";
 import { planningCollection } from "@/data/collections/planning";
 import type { Challenge } from "@/data/schemas/challenge";
 import {
@@ -35,7 +36,6 @@ import { Dialog } from "@/ui/Dialog";
 import { EmptyState } from "@/ui/EmptyState";
 import { Loading } from "@/ui/Loading";
 import { Page } from "@/ui/Page";
-import { refreshing } from "@/ui/RefreshButton";
 import { Segmented } from "@/ui/Segmented";
 import { StatusBadge } from "@/ui/StatusBadge";
 import { Tag } from "@/ui/Tag";
@@ -70,7 +70,7 @@ export function CalendarPage({
 	onChange,
 	onOpen,
 }: CalendarPageProps) {
-	const { config, context, challenges, ready } = useChallengeRules();
+	const { config, context, challenges, ready, failed } = useChallengeRules();
 	const planningById = usePlanningById();
 	const [dating, setDating] = useState<Challenge | null>(null);
 
@@ -167,7 +167,9 @@ export function CalendarPage({
 					/>
 				</div>
 
-				{!ready ? (
+				{failed ? (
+					failed
+				) : !ready ? (
 					<Loading />
 				) : (
 					// One column that may shrink: without it a long title in the lists

@@ -12,6 +12,7 @@ import {
 	type PlanSectionsContext,
 	planSectionsIssues,
 	shownPlans,
+	whyNotShown,
 } from "./planSectionRules";
 
 const plan = (id: string, change: Partial<PlanInfo> = {}): PlanInfo => ({
@@ -162,6 +163,15 @@ describe("what a section shows", () => {
 				PLANS,
 			).map((item) => item.id),
 		).toEqual(["C2", "C1"]);
+	});
+
+	it("says why it leaves a plan out", () => {
+		const why = (id: string) => whyNotShown(PLANS.get(id));
+		expect(why("C1")).toBeNull();
+		expect(why("CDraft")).toBe("szkic");
+		expect(why("CHidden")).toBe("ukryty");
+		expect(why("CLive")).toBe("wyzwanie z premierą");
+		expect(why("C404")).toBe("nie ma już takiego planu");
 	});
 });
 

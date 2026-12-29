@@ -1,10 +1,11 @@
-import { useLiveQuery } from "@tanstack/react-db";
 import { useState } from "react";
 import { mediaCollection, mediaPublicUrl } from "@/data/collections/media";
 import type { MediaFile } from "@/data/schemas/media";
 import { formatDate } from "@/domain/dates";
 import { folderOf, formatBytes, MEDIA_FOLDERS } from "@/domain/mediaRules";
 import { matchesQuery, plural } from "@/domain/text";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
+import { useRows } from "@/features/loading/useRows";
 import { useStore } from "@/lib/store";
 import { Button } from "@/ui/Button";
 import { copyAndSay } from "@/ui/copy";
@@ -47,9 +48,8 @@ export function MediaBrowser({
 	onPick,
 	selectedPath,
 }: MediaBrowserProps) {
-	const { data, isLoading } = useLiveQuery({
-		query: (q) => q.from({ file: mediaCollection }),
-	});
+	const { data, isLoading } = useRows(mediaCollection);
+	const failed = useLoadFailed("Nie udało się wczytać plików", mediaCollection);
 	const showLoading = useDelayedLoading(isLoading);
 	const [limit, setLimit] = useState(PAGE);
 
@@ -63,6 +63,9 @@ export function MediaBrowser({
 		MEDIA_FOLDERS.find((f) => f.id === folderId) ??
 		MEDIA_FOLDERS.find((f) => !kind || f.kind === kind);
 	if (!folder) return null;
+
+	// Nothing to look through, and an uploaded file could not be added.
+	if (failed) return failed;
 
 	const files = (data ?? [])
 		.filter(

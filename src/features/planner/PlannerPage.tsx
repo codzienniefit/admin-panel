@@ -4,7 +4,6 @@ import {
 	DragOverlay,
 	type DragStartEvent,
 } from "@dnd-kit/core";
-import { useLiveQuery } from "@tanstack/react-db";
 import { Link, useBlocker } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { challengesCollection } from "@/data/collections/challenges";
@@ -35,6 +34,7 @@ import { MAX_WORKOUTS_PER_DAY, toWeeks } from "@/domain/schedule";
 import { validateWeek, type WeekInput } from "@/domain/weekValidation";
 import { useChallengeRules } from "@/features/challenges/useChallengeRules";
 import { VariantDialog } from "@/features/challenges/VariantDialog";
+import { useRows } from "@/features/loading/useRows";
 import { HeldEditsNotice } from "@/features/saving/HeldEditsNotice";
 import { usePlannerSettings } from "@/features/settings/usePlannerSettings";
 import { useStore } from "@/lib/store";
@@ -115,12 +115,8 @@ export function PlannerPage({
 	const planning = usePlanning(challenge.id);
 	const settings = usePlannerSettings();
 	const { config, context } = useChallengeRules(challenge.id);
-	const { data: workouts } = useLiveQuery({
-		query: (q) => q.from({ workout: workoutsCollection }),
-	});
-	const { data: challenges } = useLiveQuery({
-		query: (q) => q.from({ challenge: challengesCollection }),
-	});
+	const { data: workouts } = useRows(workoutsCollection);
+	const { data: challenges } = useRows(challengesCollection);
 	const clipboard = useStore(plannerClipboard);
 	const isStaged = useStore(stagedSchedules).has(challenge.id);
 	const recent = useRecentPlans();

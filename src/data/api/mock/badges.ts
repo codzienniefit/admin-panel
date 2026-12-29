@@ -60,7 +60,7 @@ export function badgesArea(kernel: MockKernel, deps: BadgeDeps) {
 
 	const api: ApiClient["badges"] = {
 		async list() {
-			await kernel.latency();
+			await kernel.reading();
 			return badgeSchema.array().parse(copy([...table.values()]));
 		},
 		async create(badge) {

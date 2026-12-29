@@ -39,7 +39,7 @@ export function planSectionsApi(
 
 	return {
 		async get() {
-			await kernel.latency();
+			await kernel.reading();
 			return served(table.get(PLAN_SECTIONS_ID) ?? blankPlanSections());
 		},
 		async save(document, options) {

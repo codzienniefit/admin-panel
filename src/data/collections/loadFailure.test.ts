@@ -1,6 +1,6 @@
 import { createLiveQueryCollection } from "@tanstack/react-db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { failureOf, loadAgain } from "./loadFailure";
+import { failureOf, loadAgain, refreshing, restarts } from "./loadFailure";
 import { queryClient } from "./queryClient";
 import { createVersionedCollection } from "./versioned";
 
@@ -83,6 +83,51 @@ describe("loading it again", () => {
 		await loadAgain(collection);
 
 		expect(list).toHaveBeenCalledTimes(1);
+		expect(collection.size).toBe(1);
+	});
+
+	/** A collection whose first load has failed, for good. */
+	const failed = async (name: string, list: () => Promise<Row[]>) => {
+		const collection = start(name, list);
+		screen(collection);
+		await vi.advanceTimersByTimeAsync(2000);
+		expect(failureNow(name)).toBe(error);
+		return collection;
+	};
+
+	it("throws when it fails again, and can be tried once more", async () => {
+		const list = vi.fn(async (): Promise<Row[]> => {
+			throw error;
+		});
+		const collection = await failed("twice", list);
+
+		const second = expect(loadAgain(collection)).rejects.toBe(error);
+		await vi.advanceTimersByTimeAsync(2000);
+		await second;
+
+		list.mockImplementation(async () => rows);
+		await loadAgain(collection);
+		expect(collection.size).toBe(1);
+	});
+
+	it("tells the screens reading it to start a new query", async () => {
+		const list = vi.fn(async () => rows).mockRejectedValueOnce(error);
+		list.mockRejectedValueOnce(error);
+		const collection = await failed("told", list);
+		expect(restarts.get().told).toBeUndefined();
+
+		await loadAgain(collection);
+
+		expect(restarts.get().told).toBe(1);
+	});
+
+	it("is also what a refresh does to a list that never loaded", async () => {
+		const list = vi.fn(async () => rows).mockRejectedValueOnce(error);
+		list.mockRejectedValueOnce(error);
+		const collection = await failed("refreshed", list);
+
+		await refreshing(collection)();
+
 		expect(collection.size).toBe(1);
 	});
 });

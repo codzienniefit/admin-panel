@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { plannerSettingsCollection } from "@/data/collections/settings";
 import type { TrainingTypeStyle } from "@/data/schemas/settings";
 import { trainingTypeIdsOf, useConfig } from "@/features/config/useConfig";
+import { useLoadFailed } from "@/features/loading/useLoadFailed";
 import { applySettingsChange } from "@/features/planner/planningActions";
 import { settleChange } from "@/features/saving/applyChange";
 import { Button } from "@/ui/Button";
@@ -21,11 +23,16 @@ import { usePlannerSettings } from "./usePlannerSettings";
  */
 export function TrainingTypesSettings() {
 	const settings = usePlannerSettings();
+	const failed = useLoadFailed(
+		"Nie udało się wczytać ustawień",
+		plannerSettingsCollection,
+	);
 	const config = useConfig().workouts;
 	const [edited, setEdited] = useState<Record<string, TrainingTypeStyle>>({});
 	const [problems, setProblems] = useState<string[]>([]);
 	const [busy, setBusy] = useState(false);
 
+	if (failed) return failed;
 	if (!settings) return <Loading />;
 
 	const styleOf = (typeId: string): TrainingTypeStyle =>

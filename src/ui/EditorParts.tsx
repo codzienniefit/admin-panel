@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { confirm } from "./confirm";
 import { Dialog } from "./Dialog";
 import { Loading } from "./Loading";
@@ -11,6 +12,8 @@ import { Menu, type MenuAction } from "./Menu";
 interface EditorPlaceholderProps {
 	/** Still loading. Otherwise the record does not exist. */
 	loading: boolean;
+	/** Says that the list could not be loaded, with a way to try again. */
+	failed?: ReactNode;
 	/** "Nie ma takiej wiadomości". */
 	missingTitle: string;
 	/** What may have happened, in a sentence. */
@@ -19,9 +22,10 @@ interface EditorPlaceholderProps {
 	size?: "sm" | "md" | "lg" | "full";
 }
 
-/** Stands in for an editor whose record is loading or does not exist. */
+/** Stands in for an editor whose record is loading, did not load or does not exist. */
 export function EditorPlaceholder({
 	loading,
+	failed,
 	missingTitle,
 	missingText,
 	onClose,
@@ -31,11 +35,12 @@ export function EditorPlaceholder({
 		<Dialog
 			open
 			onClose={onClose}
-			title={loading ? "Wczytywanie…" : missingTitle}
-			description={loading ? undefined : missingText}
+			title={failed ? "Brak danych" : loading ? "Wczytywanie…" : missingTitle}
+			description={failed || loading ? undefined : missingText}
 			size={size}
 		>
-			{loading && (
+			{failed}
+			{!failed && loading && (
 				<div className="flex flex-col gap-3">
 					<Loading />
 					<Loading />

@@ -268,8 +268,15 @@ components, because the React Compiler does not compile a component that contain
 - Loading is one spinner in the middle of the page, in the logo's colours, fading in and out
   (`ui/Loading.tsx`); it appears after a short delay so fast loads do not flash. No placeholder
   blocks.
-- A failed load shows `ErrorScreen`: a plain message, with the technical detail in small type.
-  It is the router's default error component, so no raw error reaches the screen.
+- A screen reads a list with `useRows(collection)` and says that it did not load with
+  `useLoadFailed("Nie udało się wczytać …", collection)` (`features/loading/`). A collection whose
+  first load failed reports itself ready and empty and never recovers by itself, so a list read
+  any other way would show "nothing here yet". Trying again (the notice's button, "Odśwież")
+  restarts the collection in place: a form open at the time keeps what was typed. An editor opens
+  its form only once its list is there, because what it creates is added to that list.
+- What a route needs before it renders (sign-in, the configuration), and a screen that breaks, show
+  `RouteError`: a plain message, with the technical detail in small type. It is the router's default
+  error component, so no raw error reaches the screen. Its button loads again, too.
 - A failed save never loses input (section 4).
 
 ## 13. The Worker

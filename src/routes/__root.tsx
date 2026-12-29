@@ -1,15 +1,13 @@
 import { createRootRoute, Link, Outlet } from "@tanstack/react-router";
 import { ConfirmHost } from "@/ui/confirm";
-import { ErrorScreen } from "@/ui/ErrorScreen";
 import { LoadingOverlay } from "@/ui/Loading";
+import { RouteError } from "@/ui/RouteError";
 import { ToastViewport } from "@/ui/toast";
 
 export const Route = createRootRoute({
 	component: Root,
 	notFoundComponent: NotFound,
-	errorComponent: ({ error, reset }) => (
-		<ErrorScreen error={error} onRetry={reset} />
-	),
+	errorComponent: RouteError,
 });
 
 function Root() {

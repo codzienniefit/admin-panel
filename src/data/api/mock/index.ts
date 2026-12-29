@@ -70,6 +70,7 @@ export function createMockApi(options: MockApiOptions = {}): ApiClient {
 		now,
 		persist,
 		latency,
+		reading,
 		takeFailure,
 		takeConcurrentChange,
 		checkEtag,
@@ -305,7 +306,7 @@ export function createMockApi(options: MockApiOptions = {}): ApiClient {
 		},
 		challenges: {
 			async list() {
-				await latency();
+				await reading();
 				return challengeSchema.array().parse(copy([...challenges.values()]));
 			},
 			async save(challenge, options) {
@@ -337,7 +338,7 @@ export function createMockApi(options: MockApiOptions = {}): ApiClient {
 		},
 		workouts: {
 			async list() {
-				await latency();
+				await reading();
 				return workoutSchema.array().parse(copy([...workouts.values()]));
 			},
 			async create(workout) {
@@ -371,7 +372,7 @@ export function createMockApi(options: MockApiOptions = {}): ApiClient {
 		},
 		media: {
 			async list() {
-				await latency();
+				await reading();
 				return mediaFileSchema.array().parse(copy([...media.values()]));
 			},
 			async upload(file, { relativePath, onProgress }) {
